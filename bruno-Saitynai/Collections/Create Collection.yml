@@ -1,0 +1,96 @@
+info:
+  name: Create Collection
+  type: http
+  seq: 1
+  tags:
+    - Collections
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/collections"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "",
+        "description": "",
+        "is_public": false
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 201 Response
+    description: Successful Response
+    request:
+      url: "{{baseUrl}}/api/collections"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "name": "",
+            "description": "",
+            "is_public": false
+          }
+    response:
+      status: 201
+      statusText: Created
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "id": 0,
+            "user_id": 0,
+            "name": "",
+            "description": "",
+            "is_public": false,
+            "created_at": ""
+          }
+  - name: 422 Response
+    description: Validation Error
+    request:
+      url: "{{baseUrl}}/api/collections"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "name": "",
+            "description": "",
+            "is_public": false
+          }
+    response:
+      status: 422
+      statusText: Unprocessable Entity
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "detail": [
+              {
+                "loc": [],
+                "msg": "",
+                "type": "",
+                "input": "",
+                "ctx": {}
+              }
+            ]
+          }
+
+docs: |-
+  user = db.get(User, user_id)
+  if user is None:
+      raise HTTPException(status_code=404, detail="User not found")

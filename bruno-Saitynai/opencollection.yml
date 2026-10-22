@@ -1,0 +1,28 @@
+opencollection: 1.0.0
+
+info:
+  name: bruno-Saitynai
+config:
+  proxy:
+    inherit: true
+    config:
+      protocol: http
+      hostname: ""
+      port: ""
+      auth:
+        username: ""
+        password: ""
+      bypassProxy: ""
+bundled: false
+extensions:
+  bruno:
+    ignore:
+      - node_modules
+      - .git
+    openapi:
+      - sourceUrl: ../../Desktop/openapi.json
+        groupBy: tags
+        lastSyncDate: 2026-10-20T19:57:28.650Z
+        specHash: 689d23dbd1e88f3edbe041fb5b5041b2
+        autoCheck: true
+        autoCheckInterval: 5
