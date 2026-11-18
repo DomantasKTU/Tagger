@@ -1,0 +1,184 @@
+info:
+  name: Create Post 201
+  type: http
+  seq: 4
+  tags:
+    - Posts
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/collections/:col_id/posts"
+  params:
+    - name: col_id
+      value: "1"
+      type: path
+  body:
+    type: multipart-form
+    data:
+      - name: image
+        type: file
+        value:
+          - /home/domantas/Saitynai/data/test-images/1.webp
+        contentType: image/webp
+      - name: title
+        type: text
+        value: Slope
+      - name: description
+        type: text
+        value: ""
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 201 Response
+    description: Successful Response
+    request:
+      url: "{{baseUrl}}/api/collections/:col_id/posts"
+      method: POST
+      params:
+        - name: col_id
+          value: ""
+          type: path
+      body:
+        type: multipart-form
+        data:
+          - name: image
+            type: text
+            value: ""
+          - name: title
+            type: text
+            value: ""
+          - name: description
+            type: text
+            value: ""
+    response:
+      status: 201
+      statusText: Created
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "id": 0,
+            "collection_id": 0,
+            "title": "",
+            "description": "",
+            "image_path": "",
+            "created_at": ""
+          }
+  - name: 413 Response
+    description: Uploaded image is too large
+    request:
+      url: "{{baseUrl}}/api/collections/:col_id/posts"
+      method: POST
+      params:
+        - name: col_id
+          value: ""
+          type: path
+      body:
+        type: multipart-form
+        data:
+          - name: image
+            type: text
+            value: ""
+          - name: title
+            type: text
+            value: ""
+          - name: description
+            type: text
+            value: ""
+    response:
+      status: 413
+      statusText: Payload Too Large
+      body:
+        type: text
+        data: ""
+  - name: 415 Response
+    description: Uploaded file is not a supported image type
+    request:
+      url: "{{baseUrl}}/api/collections/:col_id/posts"
+      method: POST
+      params:
+        - name: col_id
+          value: ""
+          type: path
+      body:
+        type: multipart-form
+        data:
+          - name: image
+            type: text
+            value: ""
+          - name: title
+            type: text
+            value: ""
+          - name: description
+            type: text
+            value: ""
+    response:
+      status: 415
+      statusText: Unsupported Media Type
+      body:
+        type: text
+        data: ""
+  - name: 422 Response
+    description: Request validation failed
+    request:
+      url: "{{baseUrl}}/api/collections/:col_id/posts"
+      method: POST
+      params:
+        - name: col_id
+          value: ""
+          type: path
+      body:
+        type: multipart-form
+        data:
+          - name: image
+            type: text
+            value: ""
+          - name: title
+            type: text
+            value: ""
+          - name: description
+            type: text
+            value: ""
+    response:
+      status: 422
+      statusText: Unprocessable Entity
+      body:
+        type: text
+        data: ""
+  - name: 500 Response
+    description: An unexpected database or storage error occurred
+    request:
+      url: "{{baseUrl}}/api/collections/:col_id/posts"
+      method: POST
+      params:
+        - name: col_id
+          value: ""
+          type: path
+      body:
+        type: multipart-form
+        data:
+          - name: image
+            type: text
+            value: ""
+          - name: title
+            type: text
+            value: ""
+          - name: description
+            type: text
+            value: ""
+    response:
+      status: 500
+      statusText: Internal Server Error
+      body:
+        type: text
+        data: ""

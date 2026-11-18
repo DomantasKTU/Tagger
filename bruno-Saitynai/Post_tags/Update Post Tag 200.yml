@@ -1,0 +1,213 @@
+info:
+  name: Update Post Tag 200
+  type: http
+  seq: 12
+  tags:
+    - Post_tags
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/collections/:col_id/posts/:post_id/tags/:tag_id"
+  params:
+    - name: col_id
+      value: "1"
+      type: path
+    - name: post_id
+      value: "1"
+      type: path
+    - name: tag_id
+      value: "1"
+      type: path
+  body:
+    type: json
+    data: |-
+      {
+        "post_id": 1,
+        "tag_id": 1
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 200 Response
+    description: Successful Response
+    request:
+      url: "{{baseUrl}}/api/collections/:col_id/posts/:post_id/tags/:tag_id"
+      method: PUT
+      params:
+        - name: col_id
+          value: ""
+          type: path
+        - name: post_id
+          value: ""
+          type: path
+        - name: tag_id
+          value: ""
+          type: path
+      body:
+        type: json
+        data: |-
+          {
+            "post_id": 0,
+            "tag_id": 0
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "post_id": 0,
+            "tag_id": 0,
+            "created_at": ""
+          }
+  - name: 400 Response
+    description: Request conflicts with the resource URL
+    request:
+      url: "{{baseUrl}}/api/collections/:col_id/posts/:post_id/tags/:tag_id"
+      method: PUT
+      params:
+        - name: col_id
+          value: ""
+          type: path
+        - name: post_id
+          value: ""
+          type: path
+        - name: tag_id
+          value: ""
+          type: path
+      body:
+        type: json
+        data: |-
+          {
+            "post_id": 0,
+            "tag_id": 0
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      body:
+        type: text
+        data: ""
+  - name: 404 Response
+    description: Requested resource was not found
+    request:
+      url: "{{baseUrl}}/api/collections/:col_id/posts/:post_id/tags/:tag_id"
+      method: PUT
+      params:
+        - name: col_id
+          value: ""
+          type: path
+        - name: post_id
+          value: ""
+          type: path
+        - name: tag_id
+          value: ""
+          type: path
+      body:
+        type: json
+        data: |-
+          {
+            "post_id": 0,
+            "tag_id": 0
+          }
+    response:
+      status: 404
+      statusText: Not Found
+      body:
+        type: text
+        data: ""
+  - name: 409 Response
+    description: Request conflicts with existing data
+    request:
+      url: "{{baseUrl}}/api/collections/:col_id/posts/:post_id/tags/:tag_id"
+      method: PUT
+      params:
+        - name: col_id
+          value: ""
+          type: path
+        - name: post_id
+          value: ""
+          type: path
+        - name: tag_id
+          value: ""
+          type: path
+      body:
+        type: json
+        data: |-
+          {
+            "post_id": 0,
+            "tag_id": 0
+          }
+    response:
+      status: 409
+      statusText: Conflict
+      body:
+        type: text
+        data: ""
+  - name: 422 Response
+    description: Request validation failed
+    request:
+      url: "{{baseUrl}}/api/collections/:col_id/posts/:post_id/tags/:tag_id"
+      method: PUT
+      params:
+        - name: col_id
+          value: ""
+          type: path
+        - name: post_id
+          value: ""
+          type: path
+        - name: tag_id
+          value: ""
+          type: path
+      body:
+        type: json
+        data: |-
+          {
+            "post_id": 0,
+            "tag_id": 0
+          }
+    response:
+      status: 422
+      statusText: Unprocessable Entity
+      body:
+        type: text
+        data: ""
+  - name: 500 Response
+    description: An unexpected database or storage error occurred
+    request:
+      url: "{{baseUrl}}/api/collections/:col_id/posts/:post_id/tags/:tag_id"
+      method: PUT
+      params:
+        - name: col_id
+          value: ""
+          type: path
+        - name: post_id
+          value: ""
+          type: path
+        - name: tag_id
+          value: ""
+          type: path
+      body:
+        type: json
+        data: |-
+          {
+            "post_id": 0,
+            "tag_id": 0
+          }
+    response:
+      status: 500
+      statusText: Internal Server Error
+      body:
+        type: text
+        data: ""

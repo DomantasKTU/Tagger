@@ -10,17 +10,3 @@ class TagRead(BaseModel):
     id: int
     name: str
     created_at: datetime
-
-
-class PostTagCreate(BaseModel):
-    tag_id: int = Field(gt=0)
-
-
-class PostTagUpdate(BaseModel):
-    post_id: int = Field(gt=0)
-    tag_id: int = Field(gt=0)
-
-
-class PostTagRead(BaseModel):
-    post_id: int
-    tag_id: int

@@ -1,0 +1,84 @@
+info:
+  name: Delete Collection 404
+  type: http
+  seq: 12
+  tags:
+    - Collections
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/collections/:collection_id"
+  params:
+    - name: collection_id
+      value: "9999999"
+      type: path
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 204 Response
+    description: Successful Response
+    request:
+      url: "{{baseUrl}}/api/collections/:collection_id"
+      method: DELETE
+      params:
+        - name: collection_id
+          value: ""
+          type: path
+    response:
+      status: 204
+      statusText: No Content
+      body:
+        type: text
+        data: ""
+  - name: 404 Response
+    description: Requested resource was not found
+    request:
+      url: "{{baseUrl}}/api/collections/:collection_id"
+      method: DELETE
+      params:
+        - name: collection_id
+          value: ""
+          type: path
+    response:
+      status: 404
+      statusText: Not Found
+      body:
+        type: text
+        data: ""
+  - name: 422 Response
+    description: Request validation failed
+    request:
+      url: "{{baseUrl}}/api/collections/:collection_id"
+      method: DELETE
+      params:
+        - name: collection_id
+          value: ""
+          type: path
+    response:
+      status: 422
+      statusText: Unprocessable Entity
+      body:
+        type: text
+        data: ""
+  - name: 500 Response
+    description: An unexpected database or storage error occurred
+    request:
+      url: "{{baseUrl}}/api/collections/:collection_id"
+      method: DELETE
+      params:
+        - name: collection_id
+          value: ""
+          type: path
+    response:
+      status: 500
+      statusText: Internal Server Error
+      body:
+        type: text
+        data: ""

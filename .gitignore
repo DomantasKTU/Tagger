@@ -6,6 +6,7 @@ dist/
 wheels/
 *.egg-info
 uploads/
+data/
 
 # Virtual environments
 .venv

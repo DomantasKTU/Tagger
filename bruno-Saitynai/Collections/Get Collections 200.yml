@@ -1,0 +1,127 @@
+info:
+  name: Get Collections 200
+  type: http
+  seq: 3
+  tags:
+    - Collections
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/collections"
+  params:
+    - name: name
+      value: ""
+      type: query
+      disabled: true
+    - name: is_public
+      value: ""
+      type: query
+      disabled: true
+    - name: skip
+      value: ""
+      type: query
+      disabled: true
+    - name: limit
+      value: ""
+      type: query
+      disabled: true
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 200 Response
+    description: Successful Response
+    request:
+      url: "{{baseUrl}}/api/collections"
+      method: GET
+      params:
+        - name: name
+          value: ""
+          type: query
+          disabled: true
+        - name: is_public
+          value: ""
+          type: query
+          disabled: true
+        - name: skip
+          value: "0"
+          type: query
+        - name: limit
+          value: "50"
+          type: query
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          [
+            {
+              "id": 0,
+              "name": "",
+              "description": "",
+              "is_public": false,
+              "created_at": ""
+            }
+          ]
+  - name: 422 Response
+    description: Request validation failed
+    request:
+      url: "{{baseUrl}}/api/collections"
+      method: GET
+      params:
+        - name: name
+          value: ""
+          type: query
+          disabled: true
+        - name: is_public
+          value: ""
+          type: query
+          disabled: true
+        - name: skip
+          value: "0"
+          type: query
+        - name: limit
+          value: "50"
+          type: query
+    response:
+      status: 422
+      statusText: Unprocessable Entity
+      body:
+        type: text
+        data: ""
+  - name: 500 Response
+    description: An unexpected database or storage error occurred
+    request:
+      url: "{{baseUrl}}/api/collections"
+      method: GET
+      params:
+        - name: name
+          value: ""
+          type: query
+          disabled: true
+        - name: is_public
+          value: ""
+          type: query
+          disabled: true
+        - name: skip
+          value: "0"
+          type: query
+        - name: limit
+          value: "50"
+          type: query
+    response:
+      status: 500
+      statusText: Internal Server Error
+      body:
+        type: text
+        data: ""

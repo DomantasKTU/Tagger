@@ -1,0 +1,99 @@
+info:
+  name: Delete Post 204
+  type: http
+  seq: 14
+  tags:
+    - Posts
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/collections/:col_id/posts/:post_id"
+  params:
+    - name: col_id
+      value: "3"
+      type: path
+    - name: post_id
+      value: "6"
+      type: path
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 204 Response
+    description: Successful Response
+    request:
+      url: "{{baseUrl}}/api/collections/:col_id/posts/:post_id"
+      method: DELETE
+      params:
+        - name: col_id
+          value: ""
+          type: path
+        - name: post_id
+          value: ""
+          type: path
+    response:
+      status: 204
+      statusText: No Content
+      body:
+        type: text
+        data: ""
+  - name: 404 Response
+    description: Requested resource was not found
+    request:
+      url: "{{baseUrl}}/api/collections/:col_id/posts/:post_id"
+      method: DELETE
+      params:
+        - name: col_id
+          value: ""
+          type: path
+        - name: post_id
+          value: ""
+          type: path
+    response:
+      status: 404
+      statusText: Not Found
+      body:
+        type: text
+        data: ""
+  - name: 422 Response
+    description: Request validation failed
+    request:
+      url: "{{baseUrl}}/api/collections/:col_id/posts/:post_id"
+      method: DELETE
+      params:
+        - name: col_id
+          value: ""
+          type: path
+        - name: post_id
+          value: ""
+          type: path
+    response:
+      status: 422
+      statusText: Unprocessable Entity
+      body:
+        type: text
+        data: ""
+  - name: 500 Response
+    description: An unexpected database or storage error occurred
+    request:
+      url: "{{baseUrl}}/api/collections/:col_id/posts/:post_id"
+      method: DELETE
+      params:
+        - name: col_id
+          value: ""
+          type: path
+        - name: post_id
+          value: ""
+          type: path
+    response:
+      status: 500
+      statusText: Internal Server Error
+      body:
+        type: text
+        data: ""

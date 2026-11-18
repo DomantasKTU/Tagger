@@ -20,9 +20,9 @@ extensions:
       - node_modules
       - .git
     openapi:
-      - sourceUrl: ../../Desktop/openapi.json
+      - sourceUrl: ../openapi.json
         groupBy: tags
-        lastSyncDate: 2026-10-20T19:57:28.650Z
-        specHash: 689d23dbd1e88f3edbe041fb5b5041b2
+        lastSyncDate: 2026-10-22T22:42:19.695Z
+        specHash: e8b03f779d452ac254a2a163939cd970
         autoCheck: true
         autoCheckInterval: 5

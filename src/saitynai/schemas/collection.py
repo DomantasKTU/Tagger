@@ -12,15 +12,39 @@ class CollectionRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    user_id: int
+    #user_id: int
     name: str
     description: str | None
     is_public: bool
     created_at: datetime
 
 class CollectionUpdate(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    name: str | None = Field(default=None, min_length=1, max_length=255)
+    name: str = Field(min_length=1, max_length=255)
     description: str | None = None
-    is_public: bool | None = None
+    is_public: bool = False
+
+def collection_links(collection_id: int) -> dict:
+    base = f"/collections/{collection_id}"
+
+    return {
+        "self": {
+            "href": base,
+            "method": "GET",
+        },
+        "collections": {
+            "href": "/collections",
+            "method": "GET",
+        },
+        "posts": {
+            "href": f"{base}/posts",
+            "method": "GET",
+        },
+        "update": {
+            "href": base,
+            "method": "PATCH",
+        },
+        "delete": {
+            "href": base,
+            "method": "DELETE",
+        },
+    }

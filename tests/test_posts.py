@@ -9,7 +9,7 @@ from sqlalchemy.pool import StaticPool
 from saitynai.database import get_db
 from saitynai.main import app
 from saitynai.models.models import Base, Collection, User
-from saitynai.routers.posts import UPLOAD_DIR
+from saitynai.services.images import UPLOAD_DIR
 
 
 class PostRoutesTests(unittest.TestCase):
