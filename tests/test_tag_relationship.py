@@ -3,7 +3,7 @@ import unittest
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
-from saitynai.models.models import Base, Collection, Post, PostTags, Tag
+from saitynai.models.models import Base, Collection, Post, PostTags, Tag, User
 
 
 class TagRelationshipTests(unittest.TestCase):
@@ -17,7 +17,8 @@ class TagRelationshipTests(unittest.TestCase):
 
     def test_tag_can_be_associated_with_multiple_posts(self):
         with Session(self.engine) as db:
-            collection = Collection(name="Photos")
+            user = User(username="test-user", password_hash="test-hash")
+            collection = Collection(user=user, name="Photos")
             first_post = Post(
                 collection=collection,
                 image_path="/first.png",

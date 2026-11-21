@@ -9,6 +9,7 @@ from sqlalchemy.pool import StaticPool
 from saitynai.database import get_db
 from saitynai.main import app
 from saitynai.models.models import Base, Collection, User
+from saitynai.security import get_optional_authenticated_user, require_authenticated_user
 from saitynai.services.images import UPLOAD_DIR
 
 
@@ -28,7 +29,7 @@ class PostRoutesTests(unittest.TestCase):
         self.db = testing_session()
         self.db.add_all(
             [
-                User(id=1, username="test-user", password_hash="test-hash"),
+                User(id=1, username="test-user", password_hash="test-hash", role="admin"),
                 User(id=2, username="other-user", password_hash="test-hash"),
                 Collection(id=1, user_id=1, name="First"),
                 Collection(id=2, user_id=2, name="Second"),
@@ -41,6 +42,9 @@ class PostRoutesTests(unittest.TestCase):
             yield self.db
 
         app.dependency_overrides[get_db] = override_get_db
+        admin = self.db.get(User, 1)
+        app.dependency_overrides[get_optional_authenticated_user] = lambda: admin
+        app.dependency_overrides[require_authenticated_user] = lambda: admin
         self.client = TestClient(app)
 
     def tearDown(self):

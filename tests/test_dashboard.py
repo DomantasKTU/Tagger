@@ -8,7 +8,8 @@ from sqlalchemy.pool import StaticPool
 
 from saitynai.database import get_db
 from saitynai.main import app
-from saitynai.models.models import Base, Collection, Post, Tag
+from saitynai.models.models import Base, Collection, Post, Tag, User
+from saitynai.security import get_optional_authenticated_user, require_authenticated_user
 
 
 class DashboardRouteTests(unittest.TestCase):
@@ -25,6 +26,9 @@ class DashboardRouteTests(unittest.TestCase):
             yield self.db
 
         app.dependency_overrides[get_db] = override_get_db
+        self.admin = User(id=1, username="test-admin", password_hash="test-hash", role="admin")
+        app.dependency_overrides[get_optional_authenticated_user] = lambda: self.admin
+        app.dependency_overrides[require_authenticated_user] = lambda: self.admin
         self.client = TestClient(app)
 
     def tearDown(self):
@@ -34,8 +38,9 @@ class DashboardRouteTests(unittest.TestCase):
         self.engine.dispose()
 
     def test_dashboard_counts_and_limits_ranked_resources(self):
+        user = self.admin
         collections = [
-            Collection(id=index, name=f"Collection {index}")
+            Collection(id=index, user=user, name=f"Collection {index}")
             for index in range(1, 37)
         ]
         self.db.add_all(collections)
@@ -51,6 +56,7 @@ class DashboardRouteTests(unittest.TestCase):
             for post_index in range(collection.id - 1):
                 posts.append(
                     Post(
+                        user=user,
                         collection_id=collection.id,
                         title=f"Post {collection.id}-{post_index}",
                         image_path="/sample.png",

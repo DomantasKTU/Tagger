@@ -7,7 +7,8 @@ from sqlalchemy.pool import StaticPool
 
 from saitynai.database import get_db
 from saitynai.main import app
-from saitynai.models.models import Base, Collection, Post, Tag
+from saitynai.models.models import Base, Collection, Post, Tag, User
+from saitynai.security import get_optional_authenticated_user, require_authenticated_user
 
 
 class ListFilterTests(unittest.TestCase):
@@ -20,15 +21,22 @@ class ListFilterTests(unittest.TestCase):
         Base.metadata.create_all(self.engine)
         self.db = Session(self.engine)
 
-        self.public_collection = Collection(name="Public Photos", is_public=True)
-        self.private_collection = Collection(name="Private Notes", is_public=False)
+        self.user = User(username="test-user", password_hash="test-hash", role="admin")
+        self.public_collection = Collection(
+            user=self.user, name="Public Photos", is_public=True
+        )
+        self.private_collection = Collection(
+            user=self.user, name="Private Notes", is_public=False
+        )
         self.forest_post = Post(
+            user=self.user,
             collection=self.public_collection,
             title="Forest trail",
             description="Green woods",
             image_path="/forest.png",
         )
         self.city_post = Post(
+            user=self.user,
             collection=self.public_collection,
             title="City street",
             description="Night lights",
@@ -52,6 +60,8 @@ class ListFilterTests(unittest.TestCase):
             yield self.db
 
         app.dependency_overrides[get_db] = override_get_db
+        app.dependency_overrides[get_optional_authenticated_user] = lambda: self.user
+        app.dependency_overrides[require_authenticated_user] = lambda: self.user
         self.client = TestClient(app)
 
     def tearDown(self):

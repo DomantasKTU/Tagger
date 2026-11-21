@@ -8,6 +8,7 @@ from sqlalchemy.pool import StaticPool
 from saitynai.database import get_db
 from saitynai.main import app
 from saitynai.models.models import Base, Collection, User
+from saitynai.security import get_optional_authenticated_user, require_authenticated_user
 
 
 class CollectionRoutesTests(unittest.TestCase):
@@ -26,7 +27,7 @@ class CollectionRoutesTests(unittest.TestCase):
         self.db = testing_session()
         self.db.add_all(
             [
-                User(id=1, username="test-user", password_hash="test-hash"),
+                User(id=1, username="test-user", password_hash="test-hash", role="admin"),
                 User(id=2, username="other-user", password_hash="test-hash"),
                 Collection(id=1, user_id=1, name="First", is_public=0),
                 Collection(id=2, user_id=2, name="Second", is_public=1),
@@ -38,6 +39,9 @@ class CollectionRoutesTests(unittest.TestCase):
             yield self.db
 
         app.dependency_overrides[get_db] = override_get_db
+        admin = self.db.get(User, 1)
+        app.dependency_overrides[get_optional_authenticated_user] = lambda: admin
+        app.dependency_overrides[require_authenticated_user] = lambda: admin
         self.client = TestClient(app)
 
     def tearDown(self):
