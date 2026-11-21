@@ -12,7 +12,7 @@ class CollectionRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    #user_id: int
+    user_id: int
     name: str
     description: str | None
     is_public: bool

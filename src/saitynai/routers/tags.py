@@ -5,10 +5,14 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models.models import Tag
+from ..models.models import User
+from ..security import require_admin
 from ..schemas.tag import TagCreate, TagRead
 from .http_responses import (
     CONFLICT_ERROR,
+    FORBIDDEN_ERROR,
     SERVER_ERROR,
+    UNAUTHORIZED_ERROR,
     VALIDATION_ERROR,
 )
 
@@ -19,7 +23,7 @@ router = APIRouter(prefix="/tags", tags=["Tags"])
     "",
     response_model=list[TagRead],
     status_code=status.HTTP_200_OK,
-    responses={**SERVER_ERROR},
+    responses={**VALIDATION_ERROR, **SERVER_ERROR},
 )
 def get_tags(
     name: str | None = Query(default=None, min_length=1),
@@ -35,9 +39,13 @@ def get_tags(
     "",
     response_model=TagRead,
     status_code=status.HTTP_201_CREATED,
-    responses={**CONFLICT_ERROR, **VALIDATION_ERROR, **SERVER_ERROR},
+    responses={**UNAUTHORIZED_ERROR, **FORBIDDEN_ERROR, **CONFLICT_ERROR, **VALIDATION_ERROR, **SERVER_ERROR},
 )
-def create_tag(data: TagCreate, db: Session = Depends(get_db)):
+def create_tag(
+    data: TagCreate,
+    user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
     tag = Tag(name=data.name)
     db.add(tag)
     try:

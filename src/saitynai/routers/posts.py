@@ -6,12 +6,21 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models.models import Collection, Post
+from ..models.models import User
+from ..security import (
+	ensure_collection_read_access,
+	ensure_collection_write_access,
+	get_optional_authenticated_user,
+	require_authenticated_user,
+)
 from ..schemas.post import PostCreate, PostRead, PostUpdate
 from ..services.images import delete_image, save_image
 from .http_responses import (
+	FORBIDDEN_ERROR,
 	NOT_FOUND_ERROR,
 	PAYLOAD_TOO_LARGE_ERROR,
 	SERVER_ERROR,
+	UNAUTHORIZED_ERROR,
 	UNSUPPORTED_MEDIA_ERROR,
 	VALIDATION_ERROR,
 )
@@ -53,7 +62,7 @@ def _patch_form(
 	"",
 	response_model=list[PostRead],
 	status_code=status.HTTP_200_OK,
-	responses={**NOT_FOUND_ERROR, **VALIDATION_ERROR, **SERVER_ERROR},
+	responses={**UNAUTHORIZED_ERROR, **FORBIDDEN_ERROR, **NOT_FOUND_ERROR, **VALIDATION_ERROR, **SERVER_ERROR},
 )
 def get_posts(
 	col_id: Annotated[int, PathParameter(gt=0)],
@@ -61,9 +70,11 @@ def get_posts(
 	tag_id: int | None = Query(default=None, gt=0),
 	skip: int = Query(default=0, ge=0),
 	limit: int = Query(default=50, ge=1, le=100),
+	user: User | None = Depends(get_optional_authenticated_user),
 	db: Session = Depends(get_db),
 ):
-	_get_collection(db, col_id)
+	collection = _get_collection(db, col_id)
+	ensure_collection_read_access(collection, user)
 	query = db.query(Post).filter(Post.collection_id == col_id)
 	if title is not None:
 		query = query.filter(Post.title.ilike(f"%{title}%"))
@@ -77,6 +88,9 @@ def get_posts(
 	response_model=PostRead,
 	status_code=status.HTTP_201_CREATED,
 	responses={
+		**UNAUTHORIZED_ERROR,
+		**FORBIDDEN_ERROR,
+		**NOT_FOUND_ERROR,
 		**PAYLOAD_TOO_LARGE_ERROR,
 		**UNSUPPORTED_MEDIA_ERROR,
 		**VALIDATION_ERROR,
@@ -87,12 +101,15 @@ async def create_post(
 	col_id: Annotated[int, PathParameter(gt=0)],
 	data: Annotated[PostCreate, Depends(_post_form)],
 	image: Annotated[UploadFile, File()],
+	user: User = Depends(require_authenticated_user),
 	db: Session = Depends(get_db),
 ):
 	collection = _get_collection(db, col_id)
+	ensure_collection_write_access(collection, user)
 	image_path = await save_image(image)
 
 	post = Post(
+		user_id=collection.user_id,
 		collection_id=col_id,
 		title=data.title,
 		description=data.description,
@@ -113,14 +130,16 @@ async def create_post(
 	"/{post_id}",
 	response_model=PostRead,
 	status_code=status.HTTP_200_OK,
-	responses={**NOT_FOUND_ERROR, **VALIDATION_ERROR, **SERVER_ERROR},
+responses={**UNAUTHORIZED_ERROR, **FORBIDDEN_ERROR, **NOT_FOUND_ERROR, **VALIDATION_ERROR, **SERVER_ERROR},
 )
 def get_post(
 	col_id: Annotated[int, PathParameter(gt=0)],
 	post_id: Annotated[int, PathParameter(gt=0)],
+	user: User | None = Depends(get_optional_authenticated_user),
 	db: Session = Depends(get_db),
 ):
-	_get_collection(db, col_id)
+	collection = _get_collection(db, col_id)
+	ensure_collection_read_access(collection, user)
 	return _get_post(db, col_id, post_id)
 
 
@@ -129,6 +148,8 @@ def get_post(
     response_model=PostRead,
     status_code=status.HTTP_200_OK,
     responses={
+		**UNAUTHORIZED_ERROR,
+		**FORBIDDEN_ERROR,
         **NOT_FOUND_ERROR,
         **VALIDATION_ERROR,
         **SERVER_ERROR,
@@ -138,10 +159,12 @@ async def update_post(
     col_id: Annotated[int, PathParameter(gt=0)],
     post_id: Annotated[int, PathParameter(gt=0)],
     data: Annotated[PostUpdate, Depends(_post_form)],
-    image: Annotated[UploadFile | None, File()] = None,
+	image: Annotated[UploadFile | None, File()] = None,
+	user: User = Depends(require_authenticated_user),
     db: Session = Depends(get_db),
 ):
-    _get_collection(db, col_id)
+    collection = _get_collection(db, col_id)
+    ensure_collection_write_access(collection, user)
     post = _get_post(db, col_id, post_id)
 
     updates = data.model_dump(exclude_unset=True)
@@ -171,14 +194,16 @@ async def update_post(
 @router.delete(
 	"/{post_id}",
 	status_code=status.HTTP_204_NO_CONTENT,
-	responses={**NOT_FOUND_ERROR, **VALIDATION_ERROR, **SERVER_ERROR},
+	responses={**UNAUTHORIZED_ERROR, **FORBIDDEN_ERROR, **NOT_FOUND_ERROR, **VALIDATION_ERROR, **SERVER_ERROR},
 )
 def delete_post(
 	col_id: Annotated[int, PathParameter(gt=0)],
 	post_id: Annotated[int, PathParameter(gt=0)],
+	user: User = Depends(require_authenticated_user),
 	db: Session = Depends(get_db),
 ):
-	_get_collection(db, col_id)
+	collection = _get_collection(db, col_id)
+	ensure_collection_write_access(collection, user)
 	post = _get_post(db, col_id, post_id)
 	image_path = post.image_path
 	db.delete(post)

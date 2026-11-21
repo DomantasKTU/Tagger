@@ -14,7 +14,7 @@ class PostRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    #user_id: int
+    user_id: int
     collection_id: int
     title: str | None
     description: str | None

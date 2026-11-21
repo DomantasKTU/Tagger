@@ -6,7 +6,13 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models.models import Collection, Post, PostTags, Tag
+from ..models.models import Collection, Post, PostTags, Tag, User
+from ..security import (
+    ensure_collection_read_access,
+    ensure_collection_write_access,
+    get_optional_authenticated_user,
+    require_authenticated_user,
+)
 from ..schemas.post_tag import (
     PostTagCreate,
     PostTagRead,
@@ -16,8 +22,10 @@ from ..schemas.tag import TagRead
 from .http_responses import (
     BAD_REQUEST_ERROR,
     CONFLICT_ERROR,
+    FORBIDDEN_ERROR,
     NOT_FOUND_ERROR,
     SERVER_ERROR,
+    UNAUTHORIZED_ERROR,
     VALIDATION_ERROR,
 )
 
@@ -65,15 +73,17 @@ def _get_association(
     "",
     response_model=list[TagRead],
     status_code=status.HTTP_200_OK,
-    responses={**NOT_FOUND_ERROR, **VALIDATION_ERROR, **SERVER_ERROR},
+    responses={**UNAUTHORIZED_ERROR, **FORBIDDEN_ERROR, **NOT_FOUND_ERROR, **VALIDATION_ERROR, **SERVER_ERROR},
 )
 def get_post_tags(
     col_id: Annotated[int, Path(gt=0)],
     post_id: Annotated[int, Path(gt=0)],
     name: str | None = Query(default=None, min_length=1),
+    user: User | None = Depends(get_optional_authenticated_user),
     db: Session = Depends(get_db),
 ):
     post = _get_post(db, col_id, post_id)
+    ensure_collection_read_access(db.get(Collection, col_id), user)
     tags = post.tags
     if name is not None:
         normalized_name = name.casefold()
@@ -86,6 +96,8 @@ def get_post_tags(
     response_model=PostTagRead,
     status_code=status.HTTP_201_CREATED,
     responses={
+        **UNAUTHORIZED_ERROR,
+        **FORBIDDEN_ERROR,
         **NOT_FOUND_ERROR,
         **CONFLICT_ERROR,
         **VALIDATION_ERROR,
@@ -96,9 +108,11 @@ def create_post_tag(
     col_id: Annotated[int, Path(gt=0)],
     post_id: Annotated[int, Path(gt=0)],
     data: PostTagCreate,
+    user: User = Depends(require_authenticated_user),
     db: Session = Depends(get_db),
 ):
     post = _get_post(db, col_id, post_id)
+    ensure_collection_write_access(db.get(Collection, col_id), user)
     tag = _get_tag(db, data.tag_id)
     if any(existing.id == tag.id for existing in post.tags):
         raise HTTPException(status_code=409, detail="Tag is already associated with post")
@@ -121,15 +135,17 @@ def create_post_tag(
     "/{tag_id}",
     response_model=PostTagRead,
     status_code=status.HTTP_200_OK,
-    responses={**NOT_FOUND_ERROR, **VALIDATION_ERROR, **SERVER_ERROR},
+    responses={**UNAUTHORIZED_ERROR, **FORBIDDEN_ERROR, **NOT_FOUND_ERROR, **VALIDATION_ERROR, **SERVER_ERROR},
 )
 def get_post_tag(
     col_id: Annotated[int, Path(gt=0)],
     post_id: Annotated[int, Path(gt=0)],
     tag_id: Annotated[int, Path(gt=0)],
+    user: User | None = Depends(get_optional_authenticated_user),
     db: Session = Depends(get_db),
 ):
     _get_post(db, col_id, post_id)
+    ensure_collection_read_access(db.get(Collection, col_id), user)
     return _get_association(db, post_id, tag_id)
 
 
@@ -138,6 +154,8 @@ def get_post_tag(
     response_model=PostTagRead,
     status_code=status.HTTP_200_OK,
     responses={
+        **UNAUTHORIZED_ERROR,
+        **FORBIDDEN_ERROR,
         **BAD_REQUEST_ERROR,
         **NOT_FOUND_ERROR,
         **CONFLICT_ERROR,
@@ -150,9 +168,11 @@ def update_post_tag(
     post_id: Annotated[int, Path(gt=0)],
     tag_id: Annotated[int, Path(gt=0)],
     data: PostTagUpdate,
+    user: User = Depends(require_authenticated_user),
     db: Session = Depends(get_db),
 ):
     post = _get_post(db, col_id, post_id)
+    ensure_collection_write_access(db.get(Collection, col_id), user)
     _get_association(db, post_id, tag_id)
     if data.post_id != post_id:
         raise HTTPException(status_code=400, detail="Post ID does not match URL")
@@ -183,15 +203,17 @@ def update_post_tag(
 @router.delete(
     "/{tag_id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    responses={**NOT_FOUND_ERROR, **VALIDATION_ERROR, **SERVER_ERROR},
+    responses={**UNAUTHORIZED_ERROR, **FORBIDDEN_ERROR, **NOT_FOUND_ERROR, **VALIDATION_ERROR, **SERVER_ERROR},
 )
 def delete_post_tag(
     col_id: Annotated[int, Path(gt=0)],
     post_id: Annotated[int, Path(gt=0)],
     tag_id: Annotated[int, Path(gt=0)],
+    user: User = Depends(require_authenticated_user),
     db: Session = Depends(get_db),
 ):
     post = _get_post(db, col_id, post_id)
+    ensure_collection_write_access(db.get(Collection, col_id), user)
     tag = _get_tag(db, tag_id)
     if not any(existing.id == tag.id for existing in post.tags):
         raise HTTPException(status_code=404, detail="Tag association not found")

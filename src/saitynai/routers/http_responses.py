@@ -1,6 +1,12 @@
 from fastapi import status
 
 
+UNAUTHORIZED_ERROR = {
+    status.HTTP_401_UNAUTHORIZED: {"description": "Authentication is required or invalid"}
+}
+FORBIDDEN_ERROR = {
+    status.HTTP_403_FORBIDDEN: {"description": "The caller is not allowed to perform this operation"}
+}
 VALIDATION_ERROR = {
     status.HTTP_422_UNPROCESSABLE_CONTENT: {
         "description": "Request validation failed"

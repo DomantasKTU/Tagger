@@ -2,10 +2,14 @@ from fastapi import APIRouter, Depends, status, Request
 from sqlalchemy import func, select
 from ..database import get_db
 from ..models.models import Collection, Post, Tag
+from ..models.models import User
+from ..security import require_admin
 from sqlalchemy.orm import Session
 
 from .http_responses import (
+    FORBIDDEN_ERROR,
     SERVER_ERROR,
+    UNAUTHORIZED_ERROR,
 )
 
 router = APIRouter(
@@ -16,10 +20,11 @@ router = APIRouter(
 @router.get(
     "/summary",
     status_code=status.HTTP_200_OK,
-    responses={**SERVER_ERROR},
+    responses={**UNAUTHORIZED_ERROR, **FORBIDDEN_ERROR, **SERVER_ERROR},
 )
 def get_summary_data(
     request: Request,
+    user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     collection_count = db.scalar(select(func.count()).select_from(Collection)) or 0

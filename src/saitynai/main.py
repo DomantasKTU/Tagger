@@ -1,14 +1,8 @@
 from contextlib import asynccontextmanager
+from fastapi import FastAPI
 
-from fastapi import FastAPI, APIRouter, Depends, HTTPException, Query, status, middleware
-from fastapi.staticfiles import StaticFiles
-from sqlalchemy.orm import Session
-
-from .database import create_tables, get_db, SessionLocal
-from .routers import collections, summary, posts, tags, post_tags, status
-from .services.images import UPLOAD_DIR, UPLOAD_URL_PREFIX
-
-from .models.models import User
+from .database import create_tables
+from .routers import auth, collections, images, summary, posts, tags, post_tags, status, users
 
 from .middleware.diagnostics import (
     RequestDiagnostics,
@@ -23,7 +17,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
-app.mount(UPLOAD_URL_PREFIX, StaticFiles(directory=UPLOAD_DIR), name="uploads")
+
 
 diagnostics = RequestDiagnostics()
 app.state.diagnostics = diagnostics
@@ -34,7 +28,10 @@ app.add_middleware(
 )
 
 app.include_router(status.router, prefix="/api")
+app.include_router(images.router)
 app.include_router(summary.router, prefix="/api")
+app.include_router(auth.router, prefix="/api")
+app.include_router(users.router, prefix="/api")
 
 app.include_router(collections.router, prefix="/api")
 app.include_router(posts.router, prefix="/api")
