@@ -43,3 +43,20 @@ examples:
       body:
         type: text
         data: ""
+  - name: 422 Response
+    description: Request validation failed
+    request:
+      url: "{{baseUrl}}/api/status"
+      method: GET
+    response:
+      status: 422
+      statusText: Unprocessable Entity
+      headers:
+      - name: Content-Type
+        value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "detail": "Request validation failed"
+          }

@@ -2,3 +2,6 @@ info:
   name: Tags
   type: folder
   seq: 6
+
+request:
+  auth: inherit

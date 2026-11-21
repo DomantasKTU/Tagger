@@ -127,3 +127,67 @@ examples:
       body:
         type: text
         data: ""
+  - name: 401 Response
+    description: Authentication is required or invalid
+    request:
+      url: "{{baseUrl}}/api/collections/:col_id/posts/:post_id/tags"
+      method: GET
+      params:
+      - name: col_id
+        value: ''
+        type: path
+      - name: post_id
+        value: ''
+        type: path
+      - name: name
+        value: ''
+        type: query
+        disabled: true
+      headers:
+      - name: Authorization
+        value: Bearer invalid-or-expired-token
+        type: text
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+      - name: Content-Type
+        value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "detail": "Invalid or expired credentials"
+          }
+  - name: 403 Response
+    description: The caller is not allowed to perform this operation
+    request:
+      url: "{{baseUrl}}/api/collections/:col_id/posts/:post_id/tags"
+      method: GET
+      params:
+      - name: col_id
+        value: ''
+        type: path
+      - name: post_id
+        value: ''
+        type: path
+      - name: name
+        value: ''
+        type: query
+        disabled: true
+      headers:
+      - name: Authorization
+        value: Bearer {{userAccessToken}}
+        type: text
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+      - name: Content-Type
+        value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "detail": "Insufficient permissions"
+          }

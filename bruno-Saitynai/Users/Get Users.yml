@@ -1,0 +1,76 @@
+info:
+  name: Get Users
+  type: http
+  seq: 2
+  tags:
+    - Users
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/users?skip=0&limit=50"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 200 Response
+    description: Public user list
+    request:
+      url: "{{baseUrl}}/api/users?skip=0&limit=50"
+      method: GET
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          [
+            {
+              "id": 1,
+              "username": "alice",
+              "role": "user",
+              "created_at": "2026-01-01T00:00:00"
+            }
+          ]
+  - name: 422 Response
+    description: Pagination parameters must be within the allowed range
+    request:
+      url: "{{baseUrl}}/api/users?skip=-1&limit=500"
+      method: GET
+    response:
+      status: 422
+      statusText: Unprocessable Entity
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "detail": "Request validation failed"
+          }
+  - name: 500 Response
+    description: An unexpected database error occurred
+    request:
+      url: "{{baseUrl}}/api/users?skip=0&limit=50"
+      method: GET
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "detail": "An unexpected database error occurred"
+          }

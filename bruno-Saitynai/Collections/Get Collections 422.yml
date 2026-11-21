@@ -124,3 +124,39 @@ examples:
       body:
         type: text
         data: ""
+  - name: 401 Response
+    description: Authentication is required or invalid
+    request:
+      url: "{{baseUrl}}/api/collections"
+      method: GET
+      params:
+      - name: name
+        value: ''
+        type: query
+        disabled: true
+      - name: is_public
+        value: ''
+        type: query
+        disabled: true
+      - name: skip
+        value: '0'
+        type: query
+      - name: limit
+        value: '50'
+        type: query
+      headers:
+      - name: Authorization
+        value: Bearer invalid-or-expired-token
+        type: text
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+      - name: Content-Type
+        value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "detail": "Invalid or expired credentials"
+          }

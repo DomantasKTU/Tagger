@@ -13,6 +13,14 @@ config:
         username: ""
         password: ""
       bypassProxy: ""
+
+request:
+  auth:
+    type: bearer
+    token: "{{access_token}}"
+  variables:
+    - name: refreshToken
+      value: liM0OgK0SoYboP97RKo_V0b_S_5gWV-7Pp8i-H-ubAqTvBn4z8ltGzMEs2zfRULk
 bundled: false
 extensions:
   bruno:

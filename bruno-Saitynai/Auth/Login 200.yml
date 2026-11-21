@@ -1,0 +1,139 @@
+info:
+  name: Login 200
+  type: http
+  seq: 2
+  tags:
+    - Authentication
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auth/login"
+  body:
+    type: json
+    data: |-
+      {
+        "username": "admin01",
+        "password": "admin01"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const response = res.getBody();
+
+        if (response.access_token) {
+          bru.setGlobalEnvVar("access_token", response.access_token);
+          console.log("Access token saved!");
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 200 Response
+    description: Access token created
+    request:
+      url: "{{baseUrl}}/api/auth/login"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "username": "bruno-demo-user",
+            "password": "change-this-password"
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "access_token": "<JWT access token>",
+            "token_type": "bearer",
+            "expires_in": 1800
+          }
+  - name: 401 Response
+    description: Authentication is required or invalid
+    request:
+      url: "{{baseUrl}}/api/auth/login"
+      method: POST
+      headers:
+        - name: Authorization
+          value: Bearer invalid-or-expired-token
+      body:
+        type: json
+        data: |-
+          {
+            "username": "bruno-demo-user",
+            "password": "change-this-password"
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "detail": "Invalid or expired credentials"
+          }
+  - name: 422 Response
+    description: Request validation failed
+    request:
+      url: "{{baseUrl}}/api/auth/login"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "username": "bruno-demo-user",
+            "password": "change-this-password"
+          }
+    response:
+      status: 422
+      statusText: Unprocessable Entity
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "detail": "Request validation failed"
+          }
+  - name: 500 Response
+    description: An unexpected database or storage error occurred
+    request:
+      url: "{{baseUrl}}/api/auth/login"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "username": "bruno-demo-user",
+            "password": "change-this-password"
+          }
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "detail": "Internal server error"
+          }

@@ -1,0 +1,250 @@
+info:
+  name: Update User
+  type: http
+  seq: 4
+  tags:
+    - Users
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/users/:username"
+  params:
+    - name: username
+      value: alice
+      type: path
+  body:
+    type: json
+    data: |-
+      {
+        "role": "admin"
+      }
+  headers:
+    - name: Authorization
+      value: "Bearer {{adminAccessToken}}"
+      type: text
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 200 Response
+    description: User updated by an administrator
+    request:
+      url: "{{baseUrl}}/api/users/:username"
+      method: PATCH
+      params:
+        - name: username
+          value: alice
+          type: path
+      headers:
+        - name: Authorization
+          value: "Bearer {{adminAccessToken}}"
+          type: text
+      body:
+        type: json
+        data: |-
+          {
+            "role": "admin"
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "id": 1,
+            "username": "alice",
+            "role": "admin",
+            "created_at": "2026-01-01T00:00:00"
+          }
+  - name: 401 Response
+    description: Missing or invalid access token
+    request:
+      url: "{{baseUrl}}/api/users/:username"
+      method: PATCH
+      params:
+        - name: username
+          value: alice
+          type: path
+      body:
+        type: json
+        data: |-
+          {
+            "role": "admin"
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "detail": "Authentication required"
+          }
+  - name: 403 Response
+    description: Authenticated user is not an administrator
+    request:
+      url: "{{baseUrl}}/api/users/:username"
+      method: PATCH
+      params:
+        - name: username
+          value: alice
+          type: path
+      headers:
+        - name: Authorization
+          value: "Bearer {{userAccessToken}}"
+          type: text
+      body:
+        type: json
+        data: |-
+          {
+            "role": "admin"
+          }
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "detail": "Admin access required"
+          }
+  - name: 404 Response
+    description: User not found
+    request:
+      url: "{{baseUrl}}/api/users/:username"
+      method: PATCH
+      params:
+        - name: username
+          value: unknown-user
+          type: path
+      headers:
+        - name: Authorization
+          value: "Bearer {{adminAccessToken}}"
+          type: text
+      body:
+        type: json
+        data: |-
+          {
+            "role": "admin"
+          }
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "detail": "User not found"
+          }
+  - name: 409 Response
+    description: New username already exists
+    request:
+      url: "{{baseUrl}}/api/users/:username"
+      method: PATCH
+      params:
+        - name: username
+          value: alice
+          type: path
+      headers:
+        - name: Authorization
+          value: "Bearer {{adminAccessToken}}"
+          type: text
+      body:
+        type: json
+        data: |-
+          {
+            "username": "bob"
+          }
+    response:
+      status: 409
+      statusText: Conflict
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "detail": "Username is already registered"
+          }
+  - name: 422 Response
+    description: Invalid update fields
+    request:
+      url: "{{baseUrl}}/api/users/:username"
+      method: PATCH
+      params:
+        - name: username
+          value: alice
+          type: path
+      headers:
+        - name: Authorization
+          value: "Bearer {{adminAccessToken}}"
+          type: text
+      body:
+        type: json
+        data: |-
+          {
+            "username": null
+          }
+    response:
+      status: 422
+      statusText: Unprocessable Entity
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "detail": "Request validation failed"
+          }
+  - name: 500 Response
+    description: Could not update user
+    request:
+      url: "{{baseUrl}}/api/users/:username"
+      method: PATCH
+      params:
+        - name: username
+          value: alice
+          type: path
+      headers:
+        - name: Authorization
+          value: "Bearer {{adminAccessToken}}"
+          type: text
+      body:
+        type: json
+        data: |-
+          {
+            "role": "admin"
+          }
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "detail": "Could not update user"
+          }

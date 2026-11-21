@@ -1,0 +1,94 @@
+info:
+  name: Logout 204
+  type: http
+  seq: 3
+  tags:
+    - Authentication
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auth/logout"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 204 Response
+    description: Access token revoked
+    request:
+      url: "{{baseUrl}}/api/auth/logout"
+      method: POST
+      headers:
+        - name: Authorization
+          value: Bearer {{accessToken}}
+    response:
+      status: 204
+      statusText: No Content
+      headers:
+        - name: Set-Cookie
+          value: refresh_token=; HttpOnly; Secure; SameSite=lax; Path=/api/auth; Max-Age=0
+  - name: 401 Response
+    description: Authentication is required or invalid
+    request:
+      url: "{{baseUrl}}/api/auth/logout"
+      method: POST
+      headers:
+        - name: Authorization
+          value: Bearer invalid-or-expired-token
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "detail": "Invalid or expired credentials"
+          }
+  - name: 422 Response
+    description: Request validation failed
+    request:
+      url: "{{baseUrl}}/api/auth/logout"
+      method: POST
+      headers:
+        - name: Authorization
+          value: Bearer {{accessToken}}
+    response:
+      status: 422
+      statusText: Unprocessable Entity
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "detail": "Request validation failed"
+          }
+  - name: 500 Response
+    description: An unexpected database or storage error occurred
+    request:
+      url: "{{baseUrl}}/api/auth/logout"
+      method: POST
+      headers:
+        - name: Authorization
+          value: Bearer {{accessToken}}
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "detail": "Internal server error"
+          }

@@ -1,0 +1,159 @@
+info:
+  name: Delete User
+  type: http
+  seq: 5
+  tags:
+    - Users
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/users/:username"
+  headers:
+    - name: Authorization
+      value: Bearer {{adminAccessToken}}
+  params:
+    - name: username
+      value: user03
+      type: path
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 204 Response
+    description: User deleted by an administrator
+    request:
+      url: "{{baseUrl}}/api/users/:username"
+      method: DELETE
+      headers:
+        - name: Authorization
+          value: Bearer {{adminAccessToken}}
+      params:
+        - name: username
+          value: alice
+          type: path
+    response:
+      status: 204
+      statusText: No Content
+  - name: 401 Response
+    description: Missing or invalid access token
+    request:
+      url: "{{baseUrl}}/api/users/:username"
+      method: DELETE
+      params:
+        - name: username
+          value: alice
+          type: path
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "detail": "Authentication required"
+          }
+  - name: 403 Response
+    description: Authenticated user is not an administrator
+    request:
+      url: "{{baseUrl}}/api/users/:username"
+      method: DELETE
+      headers:
+        - name: Authorization
+          value: Bearer {{userAccessToken}}
+      params:
+        - name: username
+          value: alice
+          type: path
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "detail": "Admin access required"
+          }
+  - name: 404 Response
+    description: User not found
+    request:
+      url: "{{baseUrl}}/api/users/:username"
+      method: DELETE
+      headers:
+        - name: Authorization
+          value: Bearer {{adminAccessToken}}
+      params:
+        - name: username
+          value: unknown-user
+          type: path
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "detail": "User not found"
+          }
+  - name: 500 Response
+    description: Could not delete user
+    request:
+      url: "{{baseUrl}}/api/users/:username"
+      method: DELETE
+      headers:
+        - name: Authorization
+          value: Bearer {{adminAccessToken}}
+      params:
+        - name: username
+          value: alice
+          type: path
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "detail": "Could not delete user"
+          }
+  - name: 422 Response
+    description: Invalid username path parameter
+    request:
+      url: "{{baseUrl}}/api/users/:username"
+      method: DELETE
+      headers:
+        - name: Authorization
+          value: Bearer {{adminAccessToken}}
+      params:
+        - name: username
+          value: ""
+          type: path
+    response:
+      status: 422
+      statusText: Unprocessable Entity
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "detail": "Request validation failed"
+          }
