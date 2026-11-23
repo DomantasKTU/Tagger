@@ -1,5 +1,5 @@
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Cookie, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
@@ -13,9 +13,11 @@ bearer_scheme = HTTPBearer(auto_error=False)
 
 def get_optional_authenticated_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    access_token: str | None = Cookie(default=None, alias="access_token"),
     db: Session = Depends(get_db),
 ) -> User | None:
-    if credentials is None:
+    token = credentials.credentials if credentials is not None else access_token
+    if token is None:
         return None
 
     unauthorized = HTTPException(
@@ -24,7 +26,7 @@ def get_optional_authenticated_user(
         headers={"WWW-Authenticate": "Bearer"},
     )
     try:
-        claims = decode_access_token(credentials.credentials)
+        claims = decode_access_token(token)
         user_id = int(claims["sub"])
         if user_id <= 0:
             raise unauthorized

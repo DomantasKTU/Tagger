@@ -80,7 +80,7 @@ def get_posts(
 		query = query.filter(Post.title.ilike(f"%{title}%"))
 	if tag_id is not None:
 		query = query.filter(Post.tags.any(id=tag_id))
-	return query.order_by(Post.id.desc()).offset(skip).limit(limit).all()
+	return query.order_by(Post.id.asc()).offset(skip).limit(limit).all()
 
 
 @router.post(

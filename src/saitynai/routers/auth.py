@@ -34,8 +34,22 @@ from .http_responses import (
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 bearer_scheme = HTTPBearer(auto_error=False)
+ACCESS_COOKIE_NAME = "access_token"
 REFRESH_COOKIE_NAME = "refresh_token"
+ACCESS_COOKIE_PATH = "/"
 REFRESH_COOKIE_PATH = "/api/auth"
+
+
+def _set_access_cookie(response: Response, token: str, expires_at: datetime) -> None:
+    response.set_cookie(
+        key=ACCESS_COOKIE_NAME,
+        value=token,
+        httponly=True,
+        secure=settings.JWT_REFRESH_COOKIE_SECURE,
+        samesite="lax",
+        expires=expires_at,
+        path=ACCESS_COOKIE_PATH,
+    )
 
 
 def _set_refresh_cookie(response: Response, token: str) -> None:
@@ -52,6 +66,7 @@ def _set_refresh_cookie(response: Response, token: str) -> None:
 
 def get_authenticated_session(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    access_token: str | None = Cookie(default=None, alias=ACCESS_COOKIE_NAME),
     db: Session = Depends(get_db),
 ) -> tuple[User, dict]:
     unauthorized = HTTPException(
@@ -59,11 +74,13 @@ def get_authenticated_session(
         detail="Invalid or expired access token",
         headers={"WWW-Authenticate": "Bearer"},
     )
-    if credentials is None:
+    if credentials is None and access_token is None:
         raise unauthorized
 
+    token = credentials.credentials if credentials else access_token
+
     try:
-        claims = decode_access_token(credentials.credentials)
+        claims = decode_access_token(token)
         user_id = int(claims["sub"])
         if user_id <= 0:
             raise unauthorized
@@ -134,6 +151,7 @@ def login(
         db.rollback()
         raise HTTPException(status_code=500, detail="Could not log in") from error
     _set_refresh_cookie(response, refresh_token)
+    _set_access_cookie(response, access_token, expires_at)
     expires_in = int((expires_at - datetime.now(timezone.utc)).total_seconds())
     return TokenResponse(
         access_token=access_token,
@@ -193,6 +211,7 @@ def refresh(
         raise HTTPException(status_code=500, detail="Could not refresh session") from error
 
     _set_refresh_cookie(response, refresh_token)
+    _set_access_cookie(response, access_token, access_expires_at)
     expires_in = int((access_expires_at - datetime.now(timezone.utc)).total_seconds())
     return TokenResponse(
         access_token=access_token,
@@ -227,5 +246,22 @@ def logout(
         httponly=True,
         samesite="lax",
     )
+    response.delete_cookie(
+        key=ACCESS_COOKIE_NAME,
+        path=ACCESS_COOKIE_PATH,
+        secure=settings.JWT_REFRESH_COOKIE_SECURE,
+        httponly=True,
+        samesite="lax",
+    )
     response.status_code = status.HTTP_204_NO_CONTENT
     return response
+
+
+@router.get(
+    "/session",
+    response_model=UserRead,
+    responses={**UNAUTHORIZED_ERROR, **SERVER_ERROR},
+)
+def session(authenticated: tuple[User, dict] = Depends(get_authenticated_session)):
+    user, _ = authenticated
+    return user
