@@ -9,17 +9,67 @@ const api = axios.create({
 	},
 })
 
+let refreshPromise = null
+let authGeneration = 0
+let refreshFailureGeneration = null
+
+function isAuthEndpoint(url = '') {
+	return /\/auth\/(login|register|refresh)(?:[?#]|$)/.test(url)
+}
+
 api.interceptors.request.use(
   (config) => {
+	config.authGeneration = authGeneration
     return config
   },
   (error) => Promise.reject(error)
 )
 
 api.interceptors.response.use(
-  (response) => response,
-  (error) => {
+  (response) => {
+  if (/\/auth\/login(?:[?#]|$)/.test(response.config.url || '')) {
+    refreshFailureGeneration = null
+  }
+  return response
+  },
+  async (error) => {
+  const config = error.config
+  if (
+    error.response?.status !== 401 ||
+    !config ||
+    config._retry ||
+    isAuthEndpoint(config.url) ||
+    refreshFailureGeneration === authGeneration
+  ) {
     return Promise.reject(error)
+  }
+
+  config._retry = true
+  if (config.authGeneration < authGeneration) {
+    return api(config)
+  }
+
+  if (!refreshPromise) {
+    refreshPromise = api.post('/auth/refresh')
+      .then(() => {
+        authGeneration += 1
+        refreshFailureGeneration = null
+      })
+      .catch((refreshError) => {
+        refreshFailureGeneration = authGeneration
+        throw refreshError
+      })
+      .finally(() => {
+        refreshPromise = null
+      })
+  }
+
+  try {
+    await refreshPromise
+    return api(config)
+  } catch (refreshError) {
+    return Promise.reject(refreshError)
+  }
   }
 )
 

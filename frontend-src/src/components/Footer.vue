@@ -3,7 +3,7 @@
 
 <template>
     <footer class="site-footer">
-        <span>Gather</span>
+        <span>Tagger</span>
     </footer>
 </template>
 

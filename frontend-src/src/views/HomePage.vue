@@ -2,27 +2,19 @@
 import { onMounted, ref } from 'vue';
 import Header from '@/components/Header.vue';
 import Footer from '@/components/Footer.vue';
-import SideBar from '@/components/SideBar.vue';
 import { getCollections, getCollectionPosts, getImageUrl } from '@/api/collections';
-
-const popularTags = [
-    'Nature',
-    'Photography',
-    'Architecture',
-    'Travel',
-    'Portrait',
-    'Landscape',
-    'Animals',
-    'Urban',
-    'Minimalism',
-    'Abstract'
-]
+import { getTags } from '@/api/tags';
 
 const collections = ref([]);
+const tags = ref([]);
 const collectionsLoading = ref(true);
 const collectionsError = ref('');
 
 onMounted(async () => {
+    getTags().then((loadedTags) => {
+        tags.value = loadedTags.map((tag) => tag.name);
+    }).catch(() => {});
+
     try {
         const loadedCollections = await getCollections();
         collections.value = await Promise.all(
@@ -30,12 +22,12 @@ onMounted(async () => {
                 try {
                     const posts = await getCollectionPosts(collection.id, 1);
                     return { ...collection, firstPost: posts[0] ?? null };
-                } catch (error) {
+                } catch {
                     return { ...collection, firstPost: null };
                 }
             })
         );
-    } catch (error) {
+    } catch {
         collectionsError.value = 'Could not load collections.';
     } finally {
         collectionsLoading.value = false;
@@ -48,7 +40,6 @@ onMounted(async () => {
     <div class="home-page">
         <Header />
         <div class="workspace">
-            <SideBar :tags="popularTags"/>
             <main class="main-area" aria-label="Main content">
                 <p v-if="collectionsLoading" class="collections-status">Loading collections…</p>
                 <p v-else-if="collectionsError" class="collections-status">{{ collectionsError }}</p>
@@ -59,13 +50,19 @@ onMounted(async () => {
                         :key="collection.id"
                         class="collection-card"
                     >
-                        <img
-                            v-if="collection.firstPost"
-                            class="collection-image"
-                            :src="getImageUrl(collection.firstPost.image_path)"
-                            :alt="collection.firstPost.title || collection.name"
-                        />
-                        <div v-else class="collection-placeholder">No image</div>
+                        <RouterLink
+                            :to="{ name: 'collection', params: { id: collection.id } }"
+                            class="collection-cover-link"
+                            :aria-label="`Open ${collection.name} collection`"
+                        >
+                            <img
+                                v-if="collection.firstPost"
+                                class="collection-image"
+                                :src="getImageUrl(collection.firstPost.image_path)"
+                                :alt="collection.firstPost.title || collection.name"
+                            />
+                            <div v-else class="collection-placeholder">No image</div>
+                        </RouterLink>
                         <span class="collection-name">{{ collection.name }}</span>
                     </article>
                 </div>
@@ -90,7 +87,7 @@ onMounted(async () => {
     max-width: 1440px;
     min-height: 0;
     flex: 1;
-    grid-template-columns: minmax(210px, 260px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     align-self: center;
     padding: 24px clamp(16px, 4vw, 48px);
 }
@@ -152,7 +149,6 @@ onMounted(async () => {
 
 .main-area {
     min-width: 0;
-    padding-left: clamp(20px, 3vw, 40px);
 }
 
 .collections-grid {
@@ -175,10 +171,25 @@ onMounted(async () => {
 }
 
 .collection-image {
+    display: block;
+    width: 100%;
     max-width: 100%;
-    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
     border-radius: 4px;
     margin-bottom: 8px;
+}
+
+.collection-cover-link {
+    display: block;
+    width: 100%;
+    color: inherit;
+}
+
+.collection-cover-link:focus-visible {
+    border-radius: 4px;
+    outline: 3px solid #417b66;
+    outline-offset: 3px;
 }
 
 .collection-placeholder {
@@ -186,6 +197,7 @@ onMounted(async () => {
     align-items: center;
     justify-content: center;
     min-height: 80px;
+    aspect-ratio: 4 / 3;
     background: #f0f0f0;
     border-radius: 4px;
     margin-bottom: 8px;
@@ -216,20 +228,11 @@ onMounted(async () => {
 
 @media (max-width: 600px) {
     .workspace {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 20px;
         padding-block: 18px;
-    }
-
-    .sidebar {
-        padding: 0 0 16px;
-        border-right: 0;
-        border-bottom: 1px solid #d9ddd5;
     }
 
     .main-area {
         min-height: 180px;
-        padding-left: 0;
     }
 
     .collections-grid {

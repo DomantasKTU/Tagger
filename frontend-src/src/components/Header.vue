@@ -2,10 +2,15 @@
     <header class="site-header">
         <RouterLink to="/" class="brand" aria-label="Gather home">
             <img src="/original-favicon.svg" width="50" height="50">
+            <span>Tagger</span>
         </RouterLink>
         <nav class="main-nav" aria-label="Main navigation">
             <RouterLink to="/" class="nav-link">Overview</RouterLink>
+            <RouterLink to="/tags" class="nav-link">Tags</RouterLink>
             <template v-if="isLoggedIn">
+                <RouterLink to="/collections/create" class="nav-cta create-link">
+                    <span aria-hidden="true">+</span> Create collection
+                </RouterLink>
                 <button type="button" class="nav-cta" @click="handleLogout">Log out</button>
             </template>
             <template v-else>
@@ -17,9 +22,11 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { getSession, logout } from '@/api/auth'
+
+defineOptions({ name: 'SiteHeader' })
 
 const router = useRouter()
 const isLoggedIn = ref(false)
@@ -28,7 +35,7 @@ onMounted(async () => {
     try {
         await getSession()
         isLoggedIn.value = true
-    } catch (error) {
+    } catch {
         isLoggedIn.value = false
     }
 })
@@ -108,6 +115,15 @@ async function handleLogout() {
 
 .nav-cta:hover {
     background: #285447;
+}
+
+.create-link {
+    background: #d6ef79;
+    color: #173c32;
+}
+
+.create-link:hover {
+    background: #c8e45f;
 }
 
 button.nav-cta {

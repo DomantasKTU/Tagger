@@ -1,11 +1,12 @@
 <script setup>
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Header from '@/components/Header.vue'
 import Footer from '@/components/Footer.vue'
 import { login } from '@/api/auth'
 
 const router = useRouter()
+const route = useRoute()
 const username = ref('')
 const password = ref('')
 const errorMessage = ref('')
@@ -17,7 +18,11 @@ async function submitLogin() {
 
     try {
         await login(username.value, password.value)
-        await router.push('/')
+        const redirect = route.query.redirect
+        const destination = typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')
+            ? redirect
+            : '/'
+        await router.push(destination)
     } catch (error) {
         errorMessage.value = error.response?.data?.detail || 'Could not log in.'
     } finally {
