@@ -20,10 +20,6 @@ jobs:
           cache: npm
           cache-dependency-path: frontend-src/package-lock.json
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.13'
-
       - name: Build Vue app
         working-directory: frontend-src
         run: |
@@ -34,8 +30,8 @@ jobs:
         run: |
           mkdir -p .deployment/frontend-src
           cp -R frontend-src/dist .deployment/frontend-src/dist
-          python -m pip install --upgrade pip
-          python -m pip install --no-cache-dir --target .deployment/.python_packages/lib/site-packages .
+          cp -R src/saitynai .deployment/saitynai
+          cp requirements.txt .deployment/requirements.txt
           cp startup.sh .deployment/startup.sh
           cd .deployment
           zip -qr ../deploy.zip .
