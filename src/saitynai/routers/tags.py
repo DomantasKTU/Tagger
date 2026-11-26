@@ -27,12 +27,14 @@ router = APIRouter(prefix="/tags", tags=["Tags"])
 )
 def get_tags(
     name: str | None = Query(default=None, min_length=1),
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
     query = select(Tag)
     if name is not None:
         query = query.where(Tag.name.ilike(f"%{name}%"))
-    return db.scalars(query.order_by(Tag.name)).all()
+    return db.scalars(query.order_by(Tag.name).offset(skip).limit(limit)).all()
 
 
 @router.post(

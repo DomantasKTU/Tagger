@@ -79,16 +79,21 @@ def get_post_tags(
     col_id: Annotated[int, Path(gt=0)],
     post_id: Annotated[int, Path(gt=0)],
     name: str | None = Query(default=None, min_length=1),
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=20, ge=1, le=100),
     user: User | None = Depends(get_optional_authenticated_user),
     db: Session = Depends(get_db),
 ):
-    post = _get_post(db, col_id, post_id)
+    _get_post(db, col_id, post_id)
     ensure_collection_read_access(db.get(Collection, col_id), user)
-    tags = post.tags
+    query = select(Tag).join(PostTags, PostTags.tag_id == Tag.id).where(
+        PostTags.post_id == post_id
+    )
     if name is not None:
-        normalized_name = name.casefold()
-        tags = [tag for tag in tags if normalized_name in tag.name.casefold()]
-    return sorted(tags, key=lambda tag: tag.name)
+        query = query.where(Tag.name.ilike(f"%{name}%"))
+    return db.scalars(
+        query.order_by(Tag.name).offset(skip).limit(limit)
+    ).all()
 
 
 @router.post(

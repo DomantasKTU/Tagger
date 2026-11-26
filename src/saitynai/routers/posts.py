@@ -69,7 +69,7 @@ def get_posts(
 	title: str | None = Query(default=None, min_length=1),
 	tag_id: int | None = Query(default=None, gt=0),
 	skip: int = Query(default=0, ge=0),
-	limit: int = Query(default=50, ge=1, le=100),
+	limit: int = Query(default=20, ge=1, le=30),
 	user: User | None = Depends(get_optional_authenticated_user),
 	db: Session = Depends(get_db),
 ):

@@ -64,7 +64,7 @@ def get_collections(
     name: str | None = Query(default=None, min_length=1),
     is_public: bool | None = Query(default=None),
     skip: int = Query(default=0, ge=0),
-    limit: int = Query(default=50, ge=1, le=100),
+    limit: int = Query(default=20, ge=1, le=100),
     user: User | None = Depends(get_optional_authenticated_user),
     db: Session = Depends(get_db),
 ):
