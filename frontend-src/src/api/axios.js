@@ -13,6 +13,28 @@ let refreshPromise = null
 let authGeneration = 0
 let refreshFailureGeneration = null
 
+export function refreshAccessToken() {
+  if (!refreshPromise) {
+    refreshPromise = api.post('/auth/refresh')
+      .then((response) => {
+        authGeneration += 1
+        refreshFailureGeneration = null
+        window.dispatchEvent(new CustomEvent('auth:token-refreshed', {
+          detail: { expiresIn: response.data.expires_in },
+        }))
+        return response
+      })
+      .catch((error) => {
+        refreshFailureGeneration = authGeneration
+        throw error
+      })
+      .finally(() => {
+        refreshPromise = null
+      })
+  }
+  return refreshPromise
+}
+
 function isAuthEndpoint(url = '') {
 	return /\/auth\/(login|register|refresh)(?:[?#]|$)/.test(url)
 }
@@ -49,23 +71,8 @@ api.interceptors.response.use(
     return api(config)
   }
 
-  if (!refreshPromise) {
-    refreshPromise = api.post('/auth/refresh')
-      .then(() => {
-        authGeneration += 1
-        refreshFailureGeneration = null
-      })
-      .catch((refreshError) => {
-        refreshFailureGeneration = authGeneration
-        throw refreshError
-      })
-      .finally(() => {
-        refreshPromise = null
-      })
-  }
-
   try {
-    await refreshPromise
+    await refreshAccessToken()
     return api(config)
   } catch (refreshError) {
     return Promise.reject(refreshError)

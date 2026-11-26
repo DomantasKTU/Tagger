@@ -105,6 +105,19 @@ class AuthRoutesTests(unittest.TestCase):
         self.assertEqual(logout.status_code, 204)
         self.assertEqual(second_logout.status_code, 204)
 
+    def test_session_returns_remaining_access_token_lifetime(self):
+        self.register()
+        self.client.post(
+            "/api/auth/login",
+            json={"username": "alice", "password": "correct-horse-battery"},
+        )
+
+        response = self.client.get("/api/auth/session")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["username"], "alice")
+        self.assertGreater(response.json()["expires_in"], 0)
+
     def test_logout_requires_a_bearer_token(self):
         response = self.client.post("/api/auth/logout")
 

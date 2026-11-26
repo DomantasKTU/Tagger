@@ -27,6 +27,10 @@ class UserRead(BaseModel):
     created_at: datetime
 
 
+class AuthSession(UserRead):
+    expires_in: int
+
+
 class UserUpdate(BaseModel):
     username: str | None = Field(default=None, min_length=1, max_length=100)
     password: str | None = Field(default=None, min_length=8, max_length=128)

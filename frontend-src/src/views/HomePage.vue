@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Header from '@/components/Header.vue';
 import Footer from '@/components/Footer.vue';
+import { getSession } from '@/api/auth';
 import { getCollections, getCollectionPosts, getImageUrl } from '@/api/collections';
 import { getTags } from '@/api/tags';
 
@@ -22,6 +23,7 @@ onMounted(async () => {
         tags.value = loadedTags.map((tag) => tag.name);
     }).catch(() => {});
 
+    await getSession().catch(() => null);
     await loadCollectionsPage(parsePage(route.query.page));
 });
 

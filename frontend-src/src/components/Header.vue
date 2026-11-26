@@ -40,37 +40,28 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { getSession, logout } from '@/api/auth'
+import { getSession, logout, sessionState } from '@/api/auth'
 
 defineOptions({ name: 'SiteHeader' })
 
 const router = useRouter()
-const isLoggedIn = ref(false)
-const isAdmin = ref(false)
+const isLoggedIn = computed(() => Boolean(sessionState.value))
+const isAdmin = computed(() => sessionState.value?.role === 'admin')
 const sessionChecked = ref(false)
 const menuOpen = ref(false)
 
-onMounted(async () => {
-    try {
-        const session = await getSession()
-        isLoggedIn.value = true
-        isAdmin.value = session.role === 'admin'
-    } catch {
-        isLoggedIn.value = false
-        isAdmin.value = false
-    } finally {
+onMounted(() => {
+    getSession().catch(() => null).finally(() => {
         sessionChecked.value = true
-    }
+    })
 })
 
 async function handleLogout() {
     try {
         await logout()
     } finally {
-        isLoggedIn.value = false
-        isAdmin.value = false
         sessionChecked.value = true
         await router.push('/login')
     }

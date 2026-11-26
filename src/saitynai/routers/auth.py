@@ -11,6 +11,7 @@ from ..database import get_db
 from ..config import settings
 from ..models.models import RefreshToken, User
 from ..schemas.user import (
+    AuthSession,
     LoginRequest,
     TokenResponse,
     UserCreate,
@@ -259,9 +260,11 @@ def logout(
 
 @router.get(
     "/session",
-    response_model=UserRead,
+    response_model=AuthSession,
     responses={**UNAUTHORIZED_ERROR, **SERVER_ERROR},
 )
 def session(authenticated: tuple[User, dict] = Depends(get_authenticated_session)):
-    user, _ = authenticated
-    return user
+    user, claims = authenticated
+    expires_in = max(0, int(claims["exp"] - datetime.now(timezone.utc).timestamp()))
+    user_data = UserRead.model_validate(user).model_dump()
+    return AuthSession(**user_data, expires_in=expires_in)
