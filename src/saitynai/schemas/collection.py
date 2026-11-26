@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AliasPath, BaseModel, ConfigDict, Field
 from datetime import datetime
 from typing import Literal
 
@@ -13,6 +13,7 @@ class CollectionRead(BaseModel):
 
     id: int
     user_id: int
+    owner_username: str = Field(validation_alias=AliasPath("user", "username"))
     name: str
     description: str | None
     is_public: bool

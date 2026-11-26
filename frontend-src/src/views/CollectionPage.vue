@@ -250,6 +250,7 @@ async function submitPost() {
             <header v-if="collection" class="collection-heading">
                 <div>
                     <h1 class="collection-title">{{ collection.name }}</h1>
+                    <p class="collection-owner">By {{ collection.owner_username }}</p>
                     <p v-if="collection.description && !editing" class="collection-description">
                         {{ collection.description }}
                     </p>
@@ -414,6 +415,13 @@ async function submitPost() {
     color: #69786f;
     line-height: 1.5;
     white-space: pre-wrap;
+}
+
+.collection-owner {
+    margin: 6px 0 0;
+    color: #52635b;
+    font-size: 13px;
+    font-weight: 600;
 }
 
 .collection-actions {
