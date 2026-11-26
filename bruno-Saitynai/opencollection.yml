@@ -17,10 +17,10 @@ config:
 request:
   auth:
     type: bearer
-    token: "{{access_token}}"
+    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzIiwicm9sZSI6InVzZXIiLCJpc3MiOiJzYWl0eW5haSIsImlhdCI6MTc5NTM5NzM3OSwiZXhwIjoxNzk1Mzk3NDM5fQ.rIlPeLV3y2Q6JuDJj0pSLRMRQEjLQ4sFWMAaQnxR_A0
   variables:
-    - name: refreshToken
-      value: liM0OgK0SoYboP97RKo_V0b_S_5gWV-7Pp8i-H-ubAqTvBn4z8ltGzMEs2zfRULk
+    - name: refresh_token
+      value: ""
 bundled: false
 extensions:
   bruno:

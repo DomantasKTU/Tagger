@@ -7,21 +7,21 @@ info:
 
 http:
   method: GET
-  url: "{{baseUrl}}/api/collections/:col_id/posts?skip=0&limit=50"
+  url: "{{baseUrl}}/api/collections/:col_id/posts?skip=0&limit=10"
   params:
     - name: title
       value: ""
       type: query
       disabled: true
     - name: tag_id
-      value: ""
+      value: "1"
       type: query
       disabled: true
     - name: skip
       value: "0"
       type: query
     - name: limit
-      value: "50"
+      value: "10"
       type: query
     - name: col_id
       value: "1"
@@ -170,34 +170,33 @@ examples:
     request:
       url: "{{baseUrl}}/api/collections/:col_id/posts"
       method: GET
-      params:
-      - name: col_id
-        value: ''
-        type: path
-      - name: title
-        value: ''
-        type: query
-        disabled: true
-      - name: tag_id
-        value: ''
-        type: query
-        disabled: true
-      - name: skip
-        value: '0'
-        type: query
-      - name: limit
-        value: '50'
-        type: query
       headers:
-      - name: Authorization
-        value: Bearer invalid-or-expired-token
-        type: text
+        - name: Authorization
+          value: Bearer invalid-or-expired-token
+      params:
+        - name: col_id
+          value: ""
+          type: path
+        - name: title
+          value: ""
+          type: query
+          disabled: true
+        - name: tag_id
+          value: ""
+          type: query
+          disabled: true
+        - name: skip
+          value: "0"
+          type: query
+        - name: limit
+          value: "50"
+          type: query
     response:
       status: 401
       statusText: Unauthorized
       headers:
-      - name: Content-Type
-        value: application/json
+        - name: Content-Type
+          value: application/json
       body:
         type: json
         data: |-
@@ -209,34 +208,33 @@ examples:
     request:
       url: "{{baseUrl}}/api/collections/:col_id/posts"
       method: GET
-      params:
-      - name: col_id
-        value: ''
-        type: path
-      - name: title
-        value: ''
-        type: query
-        disabled: true
-      - name: tag_id
-        value: ''
-        type: query
-        disabled: true
-      - name: skip
-        value: '0'
-        type: query
-      - name: limit
-        value: '50'
-        type: query
       headers:
-      - name: Authorization
-        value: Bearer {{userAccessToken}}
-        type: text
+        - name: Authorization
+          value: Bearer {{userAccessToken}}
+      params:
+        - name: col_id
+          value: ""
+          type: path
+        - name: title
+          value: ""
+          type: query
+          disabled: true
+        - name: tag_id
+          value: ""
+          type: query
+          disabled: true
+        - name: skip
+          value: "0"
+          type: query
+        - name: limit
+          value: "50"
+          type: query
     response:
       status: 403
       statusText: Forbidden
       headers:
-      - name: Content-Type
-        value: application/json
+        - name: Content-Type
+          value: application/json
       body:
         type: json
         data: |-
