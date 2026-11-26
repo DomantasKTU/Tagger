@@ -5,15 +5,15 @@
             <span>Tagger</span>
         </RouterLink>
         <nav class="main-nav" aria-label="Main navigation">
-            <RouterLink to="/" class="nav-link">Overview</RouterLink>
+            <RouterLink v-if="sessionChecked && isAdmin" to="/summary" class="nav-link">Overview</RouterLink>
             <RouterLink to="/tags" class="nav-link">Tags</RouterLink>
-            <template v-if="isLoggedIn">
+            <template v-if="sessionChecked && isLoggedIn">
                 <RouterLink to="/collections/create" class="nav-cta create-link">
                     <span aria-hidden="true">+</span> Create collection
                 </RouterLink>
                 <button type="button" class="nav-cta" @click="handleLogout">Log out</button>
             </template>
-            <template v-else>
+            <template v-else-if="sessionChecked">
                 <RouterLink to="/login" class="nav-link">Log in</RouterLink>
                 <RouterLink to="/register" class="nav-cta">Create account <span aria-hidden="true">↗</span></RouterLink>
             </template>
@@ -30,13 +30,19 @@ defineOptions({ name: 'SiteHeader' })
 
 const router = useRouter()
 const isLoggedIn = ref(false)
+const isAdmin = ref(false)
+const sessionChecked = ref(false)
 
 onMounted(async () => {
     try {
-        await getSession()
+        const session = await getSession()
         isLoggedIn.value = true
+        isAdmin.value = session.role === 'admin'
     } catch {
         isLoggedIn.value = false
+        isAdmin.value = false
+    } finally {
+        sessionChecked.value = true
     }
 })
 
@@ -45,6 +51,8 @@ async function handleLogout() {
         await logout()
     } finally {
         isLoggedIn.value = false
+        isAdmin.value = false
+        sessionChecked.value = true
         await router.push('/login')
     }
 }

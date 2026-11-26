@@ -11,11 +11,16 @@ import TagsPage from '@/views/TagsPage.vue'
 
 const router = createRouter({
   history: createWebHistory(),
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) return savedPosition
+    if (to.path === from.path) return false
+    return { top: 0 }
+  },
   routes: [
     { path: '/', name: 'homepage', component: HomePage },
     { path: '/login', name: 'login', component: LoginPage },
     { path: '/register', name: 'register', component: RegisterPage },
-    { path: '/summary', name: 'summary', component: SummaryPage },
+    { path: '/summary', name: 'summary', component: SummaryPage, meta: { requiresAdmin: true } },
     { path: '/collections/create', name: 'create-collection', component: CreateCollectionPage, meta: { requiresAuth: true } },
 
     
@@ -30,10 +35,13 @@ const router = createRouter({
 })
 
 router.beforeEach(async (to) => {
-  if (!to.meta.requiresAuth) return true
+  if (!to.meta.requiresAuth && !to.meta.requiresAdmin) return true
 
   try {
-    await getSession()
+    const session = await getSession()
+    if (to.meta.requiresAdmin && session.role !== 'admin') {
+      return { name: 'homepage' }
+    }
     return true
   } catch {
     return { name: 'login', query: { redirect: to.fullPath } }

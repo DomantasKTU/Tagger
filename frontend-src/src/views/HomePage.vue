@@ -1,24 +1,47 @@
 <script setup>
 import { onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import Header from '@/components/Header.vue';
 import Footer from '@/components/Footer.vue';
 import { getCollections, getCollectionPosts, getImageUrl } from '@/api/collections';
 import { getTags } from '@/api/tags';
 
+const route = useRoute();
+const router = useRouter();
 const collections = ref([]);
 const tags = ref([]);
 const collectionsLoading = ref(true);
 const collectionsError = ref('');
+const collectionsPage = ref(1);
+const hasNextCollectionsPage = ref(false);
+const collectionsPageSize = 20;
+let collectionsRequestSequence = 0;
 
 onMounted(async () => {
     getTags().then((loadedTags) => {
         tags.value = loadedTags.map((tag) => tag.name);
     }).catch(() => {});
 
+    await loadCollectionsPage(parsePage(route.query.page));
+});
+
+function parsePage(value) {
+    const page = Number(value);
+    return Number.isInteger(page) && page > 0 ? page : 1;
+}
+
+async function loadCollectionsPage(page) {
+    const requestSequence = ++collectionsRequestSequence;
+    collectionsLoading.value = true;
+    collectionsError.value = '';
+
     try {
-        const loadedCollections = await getCollections();
-        collections.value = await Promise.all(
-            loadedCollections.map(async (collection) => {
+        const collectionPage = await getCollections(
+            collectionsPageSize + 1,
+            (page - 1) * collectionsPageSize
+        );
+        const pageCollections = await Promise.all(
+            collectionPage.slice(0, collectionsPageSize).map(async (collection) => {
                 try {
                     const posts = await getCollectionPosts(collection.id, 1);
                     return { ...collection, firstPost: posts[0] ?? null };
@@ -27,12 +50,24 @@ onMounted(async () => {
                 }
             })
         );
+        if (requestSequence === collectionsRequestSequence) {
+            collections.value = pageCollections;
+            collectionsPage.value = page;
+            hasNextCollectionsPage.value = collectionPage.length > collectionsPageSize;
+            await router.replace({
+                query: { ...route.query, page: page === 1 ? undefined : String(page) },
+            });
+        }
     } catch {
-        collectionsError.value = 'Could not load collections.';
+        if (requestSequence === collectionsRequestSequence) {
+            collectionsError.value = 'Could not load collections.';
+        }
     } finally {
-        collectionsLoading.value = false;
+        if (requestSequence === collectionsRequestSequence) {
+            collectionsLoading.value = false;
+        }
     }
-});
+}
 
 </script>
 
@@ -66,6 +101,27 @@ onMounted(async () => {
                         <span class="collection-name">{{ collection.name }}</span>
                     </article>
                 </div>
+                <nav
+                    v-if="!collectionsLoading && !collectionsError && (collectionsPage > 1 || hasNextCollectionsPage)"
+                    class="pagination"
+                    aria-label="Collection pages"
+                >
+                    <button
+                        type="button"
+                        :disabled="collectionsPage === 1"
+                        @click="loadCollectionsPage(collectionsPage - 1)"
+                    >
+                        Previous
+                    </button>
+                    <span aria-live="polite">Page {{ collectionsPage }}</span>
+                    <button
+                        type="button"
+                        :disabled="!hasNextCollectionsPage"
+                        @click="loadCollectionsPage(collectionsPage + 1)"
+                    >
+                        Next
+                    </button>
+                </nav>
             </main>
         </div>
         <Footer />
@@ -175,7 +231,8 @@ onMounted(async () => {
     width: 100%;
     max-width: 100%;
     aspect-ratio: 4 / 3;
-    object-fit: cover;
+    object-fit: contain;
+    background: #e9eee6;
     border-radius: 4px;
     margin-bottom: 8px;
 }
@@ -217,13 +274,30 @@ onMounted(async () => {
     color: #69786f;
 }
 
-.site-footer {
-    min-height: 52px;
-    padding: 16px clamp(16px, 4vw, 48px);
-    border-top: 1px solid #d9ddd5;
+.pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 28px;
+    color: #52635b;
+    font-size: 14px;
+}
+
+.pagination button {
+    min-height: 38px;
+    padding: 8px 12px;
+    border: 1px solid #cbd2c8;
+    border-radius: 5px;
     background: #fff;
-    color: #69786f;
-    font-size: 12px;
+    color: #35463f;
+    font: inherit;
+    cursor: pointer;
+}
+
+.pagination button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
 }
 
 @media (max-width: 600px) {

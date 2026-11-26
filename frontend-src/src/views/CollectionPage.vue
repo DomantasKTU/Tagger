@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Header from '@/components/Header.vue'
 import Footer from '@/components/Footer.vue'
@@ -33,6 +33,9 @@ const createPostError = ref('')
 const newPostTitle = ref('')
 const newPostDescription = ref('')
 const newPostImage = ref(null)
+const postsPage = ref(1)
+const hasNextPostsPage = ref(false)
+const postsPageSize = 20
 let requestSequence = 0
 
 watch(
@@ -40,8 +43,11 @@ watch(
     async (id) => {
         const currentRequest = ++requestSequence
         const collectionId = Number(id)
+        const requestedPage = parsePage(route.query.page)
         collection.value = null
         posts.value = []
+        postsPage.value = requestedPage
+        hasNextPostsPage.value = false
         canManage.value = false
         editing.value = false
         showCreateForm.value = false
@@ -54,26 +60,33 @@ watch(
             return
         }
 
+        let shouldRestoreScroll = false
         try {
             const loadedCollection = await getCollection(collectionId)
             const session = await getSession().catch(() => null)
-            const loadedPosts = []
-            const pageSize = 100
-            let skip = 0
-            let page
-
-            do {
-                page = await getCollectionPosts(collectionId, pageSize, skip)
-                loadedPosts.push(...page)
-                skip += page.length
-            } while (page.length === pageSize && currentRequest === requestSequence)
+            const loadedPostsPage = await getCollectionPosts(
+                collectionId,
+                postsPageSize + 1,
+                (requestedPage - 1) * postsPageSize
+            )
 
             if (currentRequest === requestSequence) {
                 collection.value = loadedCollection
-                posts.value = loadedPosts
+                posts.value = loadedPostsPage.slice(0, postsPageSize)
+                postsPage.value = loadedPostsPage.length === 0 && requestedPage > 1
+                    ? Math.max(1, requestedPage - 1)
+                    : requestedPage
+                hasNextPostsPage.value = loadedPostsPage.length > postsPageSize
                 canManage.value = Boolean(
                     session && (session.role === 'admin' || session.id === loadedCollection.user_id)
                 )
+                await router.replace({
+                    query: {
+                        ...route.query,
+                        page: postsPage.value === 1 ? undefined : String(postsPage.value),
+                    },
+                })
+                shouldRestoreScroll = true
             }
         } catch {
             if (currentRequest === requestSequence) {
@@ -82,11 +95,68 @@ watch(
         } finally {
             if (currentRequest === requestSequence) {
                 loading.value = false
+                if (shouldRestoreScroll) {
+                    await restorePostsScroll(collectionId, postsPage.value)
+                }
             }
         }
     },
     { immediate: true }
 )
+
+function parsePage(value) {
+    const page = Number(value)
+    return Number.isInteger(page) && page > 0 ? page : 1
+}
+
+async function restorePostsScroll(collectionId, page) {
+    const scrollKey = `collection:${collectionId}:page:${page}:scroll`
+    const savedScroll = sessionStorage.getItem(scrollKey)
+    if (savedScroll === null) return
+
+    sessionStorage.removeItem(scrollKey)
+    await nextTick()
+    window.scrollTo({ top: Number(savedScroll), behavior: 'instant' })
+}
+
+function rememberPostsScroll() {
+    const scrollKey = `collection:${collection.value.id}:page:${postsPage.value}:scroll`
+    sessionStorage.setItem(scrollKey, String(window.scrollY))
+}
+
+async function loadPostsPage(page) {
+    if (!collection.value || loading.value || page < 1) return
+    if (page > postsPage.value && !hasNextPostsPage.value) return
+
+    const currentRequest = ++requestSequence
+    loading.value = true
+    posts.value = []
+    errorMessage.value = ''
+
+    try {
+        const loadedPostsPage = await getCollectionPosts(
+            collection.value.id,
+            postsPageSize + 1,
+            (page - 1) * postsPageSize
+        )
+        if (currentRequest === requestSequence) {
+            posts.value = loadedPostsPage.slice(0, postsPageSize)
+            hasNextPostsPage.value = loadedPostsPage.length > postsPageSize
+            postsPage.value = page
+            await router.replace({
+                query: { ...route.query, page: page === 1 ? undefined : String(page) },
+            })
+        }
+    } catch {
+        if (currentRequest === requestSequence) {
+            errorMessage.value = 'Could not load this collection.'
+        }
+    } finally {
+        if (currentRequest === requestSequence) {
+            loading.value = false
+        }
+    }
+}
 
 function beginEditing() {
     editName.value = collection.value.name
@@ -153,7 +223,11 @@ async function submitPost() {
             description: newPostDescription.value.trim(),
             image: newPostImage.value,
         })
-        posts.value = [...posts.value, createdPost]
+        if (posts.value.length < postsPageSize) {
+            posts.value = [...posts.value, createdPost]
+        } else {
+            hasNextPostsPage.value = true
+        }
         newPostTitle.value = ''
         newPostDescription.value = ''
         newPostImage.value = null
@@ -254,8 +328,13 @@ async function submitPost() {
                 <RouterLink
                     v-for="post in posts"
                     :key="post.id"
-                    :to="{ name: 'post', params: { collectionId: collection.id, postId: post.id } }"
+                    :to="{
+                        name: 'post',
+                        params: { collectionId: collection.id, postId: post.id },
+                        query: { page: postsPage === 1 ? undefined : String(postsPage) },
+                    }"
                     class="post-item"
+                    @click="rememberPostsScroll"
                 >
                     <img
                         class="post-image"
@@ -266,6 +345,19 @@ async function submitPost() {
                     <p v-if="post.description" class="post-description">{{ post.description }}</p>
                 </RouterLink>
             </div>
+            <nav
+                v-if="!loading && !errorMessage && posts.length > 0 && (postsPage > 1 || hasNextPostsPage)"
+                class="pagination"
+                aria-label="Post pages"
+            >
+                <button type="button" :disabled="postsPage === 1" @click="loadPostsPage(postsPage - 1)">
+                    Previous
+                </button>
+                <span aria-live="polite">Page {{ postsPage }}</span>
+                <button type="button" :disabled="!hasNextPostsPage" @click="loadPostsPage(postsPage + 1)">
+                    Next
+                </button>
+            </nav>
         </main>
         <Footer />
     </div>
@@ -482,15 +574,26 @@ async function submitPost() {
 .post-item {
     min-width: 0;
     padding-bottom: 16px;
+    border-radius: 6px;
     border-bottom: 1px solid #d9ddd5;
     color: inherit;
     text-decoration: none;
+    transition:
+        transform 160ms ease,
+        box-shadow 160ms ease,
+        background-color 160ms ease;
 }
 
 .post-item:focus-visible {
-    border-radius: 6px;
     outline: 3px solid #417b66;
     outline-offset: 4px;
+}
+
+.post-item:hover,
+.post-item:focus-visible {
+    transform: translateY(-3px);
+    background: #fff;
+    box-shadow: 0 8px 18px rgba(23, 60, 50, 0.12);
 }
 
 .post-image {
@@ -499,7 +602,7 @@ async function submitPost() {
     aspect-ratio: 4 / 3;
     border-radius: 6px;
     background: #e9eee6;
-    object-fit: cover;
+    object-fit: contain;
 }
 
 .post-title {
@@ -522,6 +625,43 @@ async function submitPost() {
 .collection-status {
     margin: 0;
     color: #69786f;
+}
+
+.pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 28px;
+    color: #52635b;
+    font-size: 14px;
+}
+
+.pagination button {
+    min-height: 38px;
+    padding: 8px 12px;
+    border: 1px solid #cbd2c8;
+    border-radius: 5px;
+    background: #fff;
+    color: #35463f;
+    font: inherit;
+    cursor: pointer;
+}
+
+.pagination button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .post-item {
+        transition: none;
+    }
+
+    .post-item:hover,
+    .post-item:focus-visible {
+        transform: none;
+    }
 }
 
 @media (max-width: 600px) {

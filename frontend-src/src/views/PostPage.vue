@@ -176,7 +176,11 @@ async function removeTagFromPost(tag) {
         <Header />
         <main class="post-content" aria-label="Post details">
             <RouterLink
-                :to="{ name: 'collection', params: { id: route.params.collectionId } }"
+                :to="{
+                    name: 'collection',
+                    params: { id: route.params.collectionId },
+                    query: { page: route.query.page },
+                }"
                 class="back-link"
             >
                 ← Back to collection
@@ -305,7 +309,8 @@ async function removeTagFromPost(tag) {
     display: grid;
     min-width: 0;
     min-height: 320px;
-    max-height: calc(100vh - 190px);
+    max-height: min(75vh, 900px);
+    max-height: min(75dvh, 900px);
     margin: 0;
     place-items: center;
     overflow: hidden;
@@ -316,7 +321,10 @@ async function removeTagFromPost(tag) {
 .post-image {
     display: block;
     width: 100%;
-    max-height: calc(100vh - 190px);
+    max-width: 100%;
+    height: auto;
+    max-height: min(75vh, 900px);
+    max-height: min(75dvh, 900px);
     object-fit: contain;
 }
 
@@ -546,10 +554,12 @@ async function removeTagFromPost(tag) {
     .post-visual {
         min-height: 220px;
         max-height: 65vh;
+        max-height: 65dvh;
     }
 
     .post-image {
         max-height: 65vh;
+        max-height: 65dvh;
     }
 
     .post-sidebar {

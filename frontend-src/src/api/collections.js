@@ -1,7 +1,9 @@
 import api from './axios'
 
-export async function getCollections() {
-	const response = await api.get('/collections')
+export async function getCollections(limit = 50, skip = 0) {
+	const response = await api.get('/collections', {
+		params: { skip, limit },
+	})
 	return response.data
 }
 
