@@ -7,7 +7,7 @@ from sqlalchemy.pool import StaticPool
 
 from saitynai.database import get_db
 from saitynai.main import app
-from saitynai.models.models import Base, Collection, Post, User
+from saitynai.models.models import Base, Collection, Post, Tag, User
 from saitynai.security import get_optional_authenticated_user, require_authenticated_user
 
 
@@ -66,6 +66,26 @@ class TagRoutesTests(unittest.TestCase):
             [tag["name"] for tag in listed.json()],
             ["architecture", "nature"],
         )
+
+    def test_tag_lists_use_default_and_explicit_pagination(self):
+        tags = [Tag(name=f"tag-{index:03}") for index in range(51)]
+        post = self.db.get(Post, 1)
+        post.tags.extend(tags)
+        self.db.commit()
+
+        catalog_page = self.client.get("/api/tags")
+        catalog_next_page = self.client.get(
+            "/api/tags", params={"skip": 50, "limit": 10}
+        )
+        post_tags_page = self.client.get("/api/collections/1/posts/1/tags")
+        post_tags_next_page = self.client.get(
+            "/api/collections/1/posts/1/tags", params={"skip": 50, "limit": 10}
+        )
+
+        self.assertEqual(len(catalog_page.json()), 50)
+        self.assertEqual([tag["name"] for tag in catalog_next_page.json()], ["tag-050"])
+        self.assertEqual(len(post_tags_page.json()), 50)
+        self.assertEqual([tag["name"] for tag in post_tags_next_page.json()], ["tag-050"])
 
     def test_create_tag_validates_name_and_rejects_duplicate(self):
         invalid = self.client.post("/api/tags", json={"name": ""})
