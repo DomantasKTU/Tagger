@@ -545,7 +545,7 @@ async function removeTagFromPost(tag) {
     font-size: 14px;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 768px) {
     .post-layout {
         grid-template-columns: minmax(0, 1fr);
         gap: 22px;

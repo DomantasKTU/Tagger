@@ -4,7 +4,25 @@
             <img src="/original-favicon.svg" width="50" height="50">
             <span>Tagger</span>
         </RouterLink>
-        <nav class="main-nav" aria-label="Main navigation">
+        <button
+            type="button"
+            class="menu-toggle"
+            :aria-label="menuOpen ? 'Close navigation menu' : 'Open navigation menu'"
+            aria-controls="main-navigation"
+            :aria-expanded="menuOpen"
+            @click="menuOpen = !menuOpen"
+        >
+            <span class="menu-line" aria-hidden="true"></span>
+            <span class="menu-line" aria-hidden="true"></span>
+            <span class="menu-line" aria-hidden="true"></span>
+        </button>
+        <nav
+            id="main-navigation"
+            class="main-nav"
+            :class="{ 'is-open': menuOpen }"
+            aria-label="Main navigation"
+            @click="menuOpen = false"
+        >
             <RouterLink v-if="sessionChecked && isAdmin" to="/summary" class="nav-link">Overview</RouterLink>
             <RouterLink to="/tags" class="nav-link">Tags</RouterLink>
             <template v-if="sessionChecked && isLoggedIn">
@@ -32,6 +50,7 @@ const router = useRouter()
 const isLoggedIn = ref(false)
 const isAdmin = ref(false)
 const sessionChecked = ref(false)
+const menuOpen = ref(false)
 
 onMounted(async () => {
     try {
@@ -98,8 +117,35 @@ async function handleLogout() {
     align-items: center;
     justify-content: flex-end;
     gap: 8px;
-    overflow-x: auto;
     white-space: nowrap;
+}
+
+.menu-toggle {
+    display: none;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 auto;
+    align-content: center;
+    justify-items: center;
+    gap: 5px;
+    padding: 0;
+    border: 1px solid #d9ddd5;
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+}
+
+.menu-toggle:focus-visible {
+    outline: 2px solid #417b66;
+    outline-offset: 2px;
+}
+
+.menu-line {
+    width: 20px;
+    height: 2px;
+    border-radius: 2px;
+    background: #173c32;
+    transition: transform 160ms ease, opacity 160ms ease;
 }
 
 .nav-link,
@@ -140,19 +186,47 @@ button.nav-cta {
     cursor: pointer;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 768px) {
     .site-header {
+        flex-wrap: wrap;
         gap: 12px;
         padding-inline: 12px;
     }
 
+    .menu-toggle {
+        display: grid;
+        margin-left: auto;
+    }
+
+    .menu-toggle[aria-expanded='true'] .menu-line:first-child {
+        transform: translateY(7px) rotate(45deg);
+    }
+
+    .menu-toggle[aria-expanded='true'] .menu-line:nth-child(2) {
+        opacity: 0;
+    }
+
+    .menu-toggle[aria-expanded='true'] .menu-line:last-child {
+        transform: translateY(-7px) rotate(-45deg);
+    }
+
     .main-nav {
-        gap: 2px;
+        display: none;
+        flex: 0 0 100%;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+        padding-top: 8px;
+    }
+
+    .main-nav.is-open {
+        display: flex;
     }
 
     .nav-link,
     .nav-cta {
-        padding-inline: 9px;
+        width: 100%;
+        text-align: left;
     }
 }
 </style>
