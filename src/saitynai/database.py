@@ -1,18 +1,30 @@
-import os
+from pathlib import Path
+
 from sqlalchemy import create_engine, event
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker
 
 from .models.models import Base
 
 from .config import settings
 
-DATABASE_URL = os.getenv(
-    settings.DATABASE_URL
-)
+database_url = make_url(settings.DATABASE_URL)
+if (
+    database_url.get_backend_name() == "sqlite"
+    and database_url.database not in (None, "", ":memory:")
+):
+    Path(database_url.database).expanduser().resolve().parent.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
 
 engine = create_engine(
-    settings.DATABASE_URL,
-    connect_args={"check_same_thread": False},
+    database_url,
+    connect_args=(
+        {"check_same_thread": False}
+        if database_url.get_backend_name() == "sqlite"
+        else {}
+    ),
 )
 
 

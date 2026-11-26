@@ -36,5 +36,5 @@ export async function getCollectionPosts(collectionId, limit = 50, skip = 0) {
 export function getImageUrl(imagePath) {
 	if (!imagePath) return ''
 	if (/^https?:\/\//i.test(imagePath)) return imagePath
-	return `http://localhost:8000${imagePath}`
+	return imagePath
 }

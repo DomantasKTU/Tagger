@@ -49,6 +49,9 @@ coverage
 
 .eslintcache
 
+.deployment/
+deploy.zip
+
 # Cypress
 /cypress/videos/
 /cypress/screenshots/

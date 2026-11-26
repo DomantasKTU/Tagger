@@ -22,6 +22,7 @@ class Settings(BaseSettings):
         default=Path("./data/images"),
         validation_alias=AliasChoices("IMAGE_STORAGE_DIR", "UPLOADED_IMAGE_URL"),
     )
+    FRONTEND_DIST_DIR: Path = Path("./frontend-src/dist")
 
 
 settings = Settings()

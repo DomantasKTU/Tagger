@@ -1,0 +1,48 @@
+name: Deploy to Azure App Service
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend-src/package-lock.json
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Build Vue app
+        working-directory: frontend-src
+        run: |
+          npm ci
+          npm run build
+
+      - name: Assemble deployment package
+        run: |
+          mkdir -p .deployment/frontend-src
+          cp -R frontend-src/dist .deployment/frontend-src/dist
+          python -m pip install --upgrade pip
+          python -m pip install --no-cache-dir --target .deployment/.python_packages/lib/site-packages .
+          cp startup.sh .deployment/startup.sh
+          cd .deployment
+          zip -qr ../deploy.zip .
+
+      - name: Deploy to Azure App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ secrets.AZURE_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: deploy.zip
