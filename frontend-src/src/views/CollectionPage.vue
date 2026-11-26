@@ -8,6 +8,7 @@ import {
     deleteCollection,
     getCollection,
     getCollectionPosts,
+    getCollectionTags,
     getImageUrl,
     updateCollection,
 } from '@/api/collections'
@@ -17,6 +18,8 @@ const route = useRoute()
 const router = useRouter()
 const collection = ref(null)
 const posts = ref([])
+const collectionTags = ref([])
+const selectedTagId = ref(null)
 const loading = ref(true)
 const errorMessage = ref('')
 const canManage = ref(false)
@@ -44,8 +47,11 @@ watch(
         const currentRequest = ++requestSequence
         const collectionId = Number(id)
         const requestedPage = parsePage(route.query.page)
+        const requestedTagId = parseTagId(route.query.tag)
         collection.value = null
         posts.value = []
+        collectionTags.value = []
+        selectedTagId.value = requestedTagId
         postsPage.value = requestedPage
         hasNextPostsPage.value = false
         canManage.value = false
@@ -64,14 +70,17 @@ watch(
         try {
             const loadedCollection = await getCollection(collectionId)
             const session = await getSession().catch(() => null)
+            const loadedTags = await getCollectionTags(collectionId).catch(() => [])
             const loadedPostsPage = await getCollectionPosts(
                 collectionId,
                 postsPageSize + 1,
-                (requestedPage - 1) * postsPageSize
+                (requestedPage - 1) * postsPageSize,
+                requestedTagId
             )
 
             if (currentRequest === requestSequence) {
                 collection.value = loadedCollection
+                collectionTags.value = loadedTags
                 posts.value = loadedPostsPage.slice(0, postsPageSize)
                 postsPage.value = loadedPostsPage.length === 0 && requestedPage > 1
                     ? Math.max(1, requestedPage - 1)
@@ -84,6 +93,7 @@ watch(
                     query: {
                         ...route.query,
                         page: postsPage.value === 1 ? undefined : String(postsPage.value),
+                        tag: requestedTagId === null ? undefined : String(requestedTagId),
                     },
                 })
                 shouldRestoreScroll = true
@@ -109,8 +119,13 @@ function parsePage(value) {
     return Number.isInteger(page) && page > 0 ? page : 1
 }
 
+function parseTagId(value) {
+    const tagId = Number(value)
+    return Number.isInteger(tagId) && tagId > 0 ? tagId : null
+}
+
 async function restorePostsScroll(collectionId, page) {
-    const scrollKey = `collection:${collectionId}:page:${page}:scroll`
+    const scrollKey = `collection:${collectionId}:page:${page}:tag:${selectedTagId.value ?? 'all'}:scroll`
     const savedScroll = sessionStorage.getItem(scrollKey)
     if (savedScroll === null) return
 
@@ -120,14 +135,15 @@ async function restorePostsScroll(collectionId, page) {
 }
 
 function rememberPostsScroll() {
-    const scrollKey = `collection:${collection.value.id}:page:${postsPage.value}:scroll`
+    const scrollKey = `collection:${collection.value.id}:page:${postsPage.value}:tag:${selectedTagId.value ?? 'all'}:scroll`
     sessionStorage.setItem(scrollKey, String(window.scrollY))
 }
 
-async function loadPostsPage(page) {
+async function loadPostsPage(page, tagId = selectedTagId.value) {
     if (!collection.value || loading.value || page < 1) return
     if (page > postsPage.value && !hasNextPostsPage.value) return
 
+    selectedTagId.value = tagId
     const currentRequest = ++requestSequence
     loading.value = true
     posts.value = []
@@ -137,14 +153,19 @@ async function loadPostsPage(page) {
         const loadedPostsPage = await getCollectionPosts(
             collection.value.id,
             postsPageSize + 1,
-            (page - 1) * postsPageSize
+            (page - 1) * postsPageSize,
+            tagId
         )
         if (currentRequest === requestSequence) {
             posts.value = loadedPostsPage.slice(0, postsPageSize)
             hasNextPostsPage.value = loadedPostsPage.length > postsPageSize
             postsPage.value = page
             await router.replace({
-                query: { ...route.query, page: page === 1 ? undefined : String(page) },
+                query: {
+                    ...route.query,
+                    page: page === 1 ? undefined : String(page),
+                    tag: tagId === null ? undefined : String(tagId),
+                },
             })
         }
     } catch {
@@ -156,6 +177,11 @@ async function loadPostsPage(page) {
             loading.value = false
         }
     }
+}
+
+function onTagFilterChange(event) {
+    const tagId = parseTagId(event.target.value)
+    loadPostsPage(1, tagId)
 }
 
 function beginEditing() {
@@ -224,7 +250,9 @@ async function submitPost() {
             image: newPostImage.value,
         })
         if (posts.value.length < postsPageSize) {
-            posts.value = [...posts.value, createdPost]
+            if (selectedTagId.value === null) {
+                posts.value = [...posts.value, createdPost]
+            }
         } else {
             hasNextPostsPage.value = true
         }
@@ -322,9 +350,25 @@ async function submitPost() {
                     </div>
                 </form>
             </section>
+            <div v-if="collectionTags.length > 0" class="post-filter">
+                <label for="post-tag-filter">Filter by tag</label>
+                <select
+                    id="post-tag-filter"
+                    :value="selectedTagId ?? ''"
+                    :disabled="loading"
+                    @change="onTagFilterChange"
+                >
+                    <option value="">All tags</option>
+                    <option v-for="tag in collectionTags" :key="tag.id" :value="tag.id">
+                        {{ tag.name }}
+                    </option>
+                </select>
+            </div>
             <p v-if="loading" class="collection-status">Loading collection…</p>
             <p v-else-if="errorMessage" class="collection-status" role="alert">{{ errorMessage }}</p>
-            <p v-else-if="posts.length === 0" class="collection-status">This collection has no posts yet.</p>
+            <p v-else-if="posts.length === 0" class="collection-status">
+                {{ selectedTagId === null ? 'This collection has no posts yet.' : 'No posts match this tag.' }}
+            </p>
             <div v-else class="posts-grid">
                 <RouterLink
                     v-for="post in posts"
@@ -332,7 +376,10 @@ async function submitPost() {
                     :to="{
                         name: 'post',
                         params: { collectionId: collection.id, postId: post.id },
-                        query: { page: postsPage === 1 ? undefined : String(postsPage) },
+                        query: {
+                            page: postsPage === 1 ? undefined : String(postsPage),
+                            tag: selectedTagId === null ? undefined : String(selectedTagId),
+                        },
                     }"
                     class="post-item"
                     @click="rememberPostsScroll"
@@ -482,6 +529,33 @@ async function submitPost() {
 
 .post-create-section {
     margin-bottom: 24px;
+}
+
+.post-filter {
+    display: flex;
+    width: min(100%, 360px);
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.post-filter label {
+    flex: 0 0 auto;
+    color: #52635b;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.post-filter select {
+    min-width: 0;
+    min-height: 38px;
+    flex: 1;
+    padding: 7px 10px;
+    border: 1px solid #cbd2c8;
+    border-radius: 5px;
+    background: #fff;
+    color: #20352d;
+    font: inherit;
 }
 
 .post-form {

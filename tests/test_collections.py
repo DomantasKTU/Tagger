@@ -7,7 +7,7 @@ from sqlalchemy.pool import StaticPool
 
 from saitynai.database import get_db
 from saitynai.main import app
-from saitynai.models.models import Base, Collection, User
+from saitynai.models.models import Base, Collection, Post, PostTags, Tag, User
 from saitynai.security import get_optional_authenticated_user, require_authenticated_user
 
 
@@ -90,6 +90,37 @@ class CollectionRoutesTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["id"], 1)
         self.assertEqual(response.json()["name"], "First")
+
+    def test_get_collection_tags_returns_only_assigned_tags(self):
+        nature = Tag(id=1, name="nature")
+        programming = Tag(id=2, name="programming")
+        self.db.add_all([nature, programming])
+        self.db.add_all(
+            [
+                Post(
+                    id=1,
+                    user_id=1,
+                    collection_id=1,
+                    image_path="/uploads/first.png",
+                ),
+                Post(
+                    id=2,
+                    user_id=2,
+                    collection_id=2,
+                    image_path="/uploads/second.png",
+                ),
+            ]
+        )
+        self.db.flush()
+        self.db.add_all(
+            [PostTags(post_id=1, tag_id=1), PostTags(post_id=2, tag_id=2)]
+        )
+        self.db.commit()
+
+        response = self.client.get("/api/collections/1/tags")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([tag["name"] for tag in response.json()], ["nature"])
 
     def test_get_missing_collection_returns_404(self):
         response = self.client.get("/api/collections/999")

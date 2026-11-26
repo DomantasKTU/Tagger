@@ -17,6 +17,11 @@ export async function getCollection(collectionId) {
 	return response.data
 }
 
+export async function getCollectionTags(collectionId) {
+	const response = await api.get(`/collections/${collectionId}/tags`)
+	return response.data
+}
+
 export async function updateCollection(collectionId, collection) {
 	const response = await api.put(`/collections/${collectionId}`, collection)
 	return response.data
@@ -26,9 +31,9 @@ export async function deleteCollection(collectionId) {
 	await api.delete(`/collections/${collectionId}`)
 }
 
-export async function getCollectionPosts(collectionId, limit = 50, skip = 0) {
+export async function getCollectionPosts(collectionId, limit = 50, skip = 0, tagId = null) {
 	const response = await api.get(`/collections/${collectionId}/posts`, {
-		params: { skip, limit },
+		params: { skip, limit, tag_id: tagId || undefined },
 	})
 	return response.data
 }

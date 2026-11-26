@@ -1,11 +1,12 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
-from sqlalchemy import or_
+from sqlalchemy import or_, select
 from sqlalchemy.exc import SQLAlchemyError
 from ..schemas.collection import CollectionCreate, CollectionRead, CollectionUpdate
-from ..models.models import Collection, User
+from ..models.models import Collection, Post, PostTags, Tag, User
 from ..database import get_db
+from ..schemas.tag import TagRead
 from sqlalchemy.orm import Session
 from ..security import (
     ensure_collection_read_access,
@@ -22,6 +23,33 @@ from .http_responses import (
 )
 
 router = APIRouter(prefix="/collections", tags=["Collections"])
+
+
+@router.get(
+    "/{collection_id}/tags",
+    response_model=list[TagRead],
+    status_code=status.HTTP_200_OK,
+    responses={**FORBIDDEN_ERROR, **NOT_FOUND_ERROR, **VALIDATION_ERROR, **SERVER_ERROR},
+)
+def get_collection_tags(
+    collection_id: Annotated[int, Path(gt=0)],
+    user: User | None = Depends(get_optional_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    collection = db.get(Collection, collection_id)
+    if collection is None:
+        raise HTTPException(status_code=404, detail="Collection not found")
+
+    ensure_collection_read_access(collection, user)
+    query = (
+        select(Tag)
+        .join(PostTags, PostTags.tag_id == Tag.id)
+        .join(Post, Post.id == PostTags.post_id)
+        .where(Post.collection_id == collection_id)
+        .distinct()
+        .order_by(Tag.name)
+    )
+    return db.scalars(query).all()
 
 @router.post(
     "",
