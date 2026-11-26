@@ -224,6 +224,17 @@ async function loadCollectionsPage(page) {
     font-weight: 700;
     text-align: center;
     overflow-wrap: anywhere;
+    transition:
+        transform 160ms ease,
+        box-shadow 160ms ease,
+        background-color 160ms ease;
+}
+
+.collection-card:hover,
+.collection-card:focus-within {
+    transform: translateY(-3px);
+    background: #fff;
+    box-shadow: 0 8px 18px rgba(23, 60, 50, 0.12);
 }
 
 .collection-image {
@@ -298,6 +309,17 @@ async function loadCollectionsPage(page) {
 .pagination button:disabled {
     cursor: not-allowed;
     opacity: 0.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .collection-card {
+        transition: none;
+    }
+
+    .collection-card:hover,
+    .collection-card:focus-within {
+        transform: none;
+    }
 }
 
 @media (max-width: 600px) {
