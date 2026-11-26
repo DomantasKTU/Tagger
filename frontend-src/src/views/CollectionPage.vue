@@ -692,6 +692,7 @@ async function submitPost() {
     color: #20352d;
     font-size: 17px;
     line-height: 1.35;
+    text-align: center;
     overflow-wrap: anywhere;
 }
 
