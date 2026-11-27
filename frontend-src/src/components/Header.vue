@@ -23,17 +23,19 @@
             aria-label="Main navigation"
             @click="menuOpen = false"
         >
-            <RouterLink v-if="sessionChecked && isAdmin" to="/summary" class="nav-link">Overview</RouterLink>
-            <RouterLink to="/tags" class="nav-link">Tags</RouterLink>
-            <template v-if="sessionChecked && isLoggedIn">
-                <RouterLink to="/collections/create" class="nav-cta create-link">
-                    <span aria-hidden="true">+</span> Create collection
-                </RouterLink>
-                <button type="button" class="nav-cta" @click="handleLogout">Log out</button>
-            </template>
-            <template v-else-if="sessionChecked">
-                <RouterLink to="/login" class="nav-link">Log in</RouterLink>
-                <RouterLink to="/register" class="nav-cta">Create account <span aria-hidden="true">↗</span></RouterLink>
+            <template v-if="sessionChecked">
+                <RouterLink v-if="isAdmin" to="/summary" class="nav-link">Overview</RouterLink>
+                <RouterLink to="/tags" class="nav-link">Tags</RouterLink>
+                <template v-if="isLoggedIn">
+                    <RouterLink to="/collections/create" class="nav-cta create-link">
+                        <span aria-hidden="true">+</span> Create collection
+                    </RouterLink>
+                    <button type="button" class="nav-cta" @click="handleLogout">Log out</button>
+                </template>
+                <template v-else>
+                    <RouterLink to="/login" class="nav-link">Log in</RouterLink>
+                    <RouterLink to="/register" class="nav-cta">Create account <span aria-hidden="true">↗</span></RouterLink>
+                </template>
             </template>
         </nav>
     </header>
