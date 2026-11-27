@@ -11,9 +11,9 @@ from ..database import get_db
 from ..config import settings
 from ..models.models import RefreshToken, User
 from ..schemas.user import (
+    AuthResponse,
     AuthSession,
     LoginRequest,
-    TokenResponse,
     UserCreate,
     UserRead,
 )
@@ -121,7 +121,7 @@ def register(data: UserCreate, db: Session = Depends(get_db)):
 
 @router.post(
     "/login",
-    response_model=TokenResponse,
+    response_model=AuthResponse,
     responses={**UNAUTHORIZED_ERROR, **VALIDATION_ERROR, **SERVER_ERROR},
 )
 def login(
@@ -154,15 +154,12 @@ def login(
     _set_refresh_cookie(response, refresh_token)
     _set_access_cookie(response, access_token, expires_at)
     expires_in = int((expires_at - datetime.now(timezone.utc)).total_seconds())
-    return TokenResponse(
-        access_token=access_token,
-        expires_in=expires_in,
-    )
+    return AuthResponse(expires_in=expires_in)
 
 
 @router.post(
     "/refresh",
-    response_model=TokenResponse,
+    response_model=AuthResponse,
     responses={**UNAUTHORIZED_ERROR, **VALIDATION_ERROR, **SERVER_ERROR},
 )
 def refresh(
@@ -214,10 +211,7 @@ def refresh(
     _set_refresh_cookie(response, refresh_token)
     _set_access_cookie(response, access_token, access_expires_at)
     expires_in = int((access_expires_at - datetime.now(timezone.utc)).total_seconds())
-    return TokenResponse(
-        access_token=access_token,
-        expires_in=expires_in,
-    )
+    return AuthResponse(expires_in=expires_in)
 
 
 @router.post(

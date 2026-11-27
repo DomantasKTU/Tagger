@@ -9,6 +9,7 @@ let sessionRequest = null
 function readCachedSession() {
 	try {
 		const cached = JSON.parse(sessionStorage.getItem(SESSION_CACHE_KEY))
+		if (cached?.loggedIn === false) return cached
 		if (!cached?.user || !Number.isFinite(cached.expiresAt)) return null
 		if (cached.expiresAt <= Date.now()) return { expired: true }
 		return cached
@@ -19,7 +20,17 @@ function readCachedSession() {
 
 function writeCachedSession(user, expiresAt) {
 	try {
-		sessionStorage.setItem(SESSION_CACHE_KEY, JSON.stringify({ user, expiresAt }))
+		sessionStorage.setItem(SESSION_CACHE_KEY, JSON.stringify({ loggedIn: true, user, expiresAt }))
+	} catch {
+		return
+	}
+}
+
+function cacheLoggedOutSession() {
+	sessionState.value = null
+	sessionExpiresAt = null
+	try {
+		sessionStorage.setItem(SESSION_CACHE_KEY, JSON.stringify({ loggedIn: false }))
 	} catch {
 		return
 	}
@@ -65,6 +76,7 @@ export async function register(username, password) {
 
 export async function getSession() {
 	const cached = readCachedSession()
+	if (cached?.loggedIn === false) return null
 	if (cached && !cached.expired) {
 		sessionState.value = cached.user
 		sessionExpiresAt = cached.expiresAt
@@ -80,7 +92,8 @@ export async function getSession() {
 			if (refreshRequired) await refreshAccessToken()
 			return await loadAndCacheSession()
 		} catch (error) {
-			clearSession()
+			if (error.response?.status === 401) cacheLoggedOutSession()
+			else clearSession()
 			throw error
 		}
 	})()
@@ -96,6 +109,6 @@ export async function logout() {
 	try {
 		await api.post('/auth/logout')
 	} finally {
-		clearSession()
+		cacheLoggedOutSession()
 	}
 }

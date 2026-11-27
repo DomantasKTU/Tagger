@@ -61,7 +61,7 @@ class AuthRoutesTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 409)
 
-    def test_login_returns_bearer_token_and_rejects_bad_password(self):
+    def test_login_sets_access_cookie_without_returning_token_and_rejects_bad_password(self):
         self.register()
 
         response = self.client.post(
@@ -74,16 +74,18 @@ class AuthRoutesTests(unittest.TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["token_type"], "bearer")
         self.assertGreater(response.json()["expires_in"], 0)
+        self.assertNotIn("access_token", response.json())
         self.assertNotIn("refresh_token", response.json())
         refresh_cookie = response.headers["set-cookie"]
-        self.assertIn("refresh_token=", refresh_cookie)
+        access_token = response.cookies.get("access_token")
+        self.assertIsNotNone(access_token)
         self.assertIn("HttpOnly", refresh_cookie)
+        self.assertIn("refresh_token=", refresh_cookie)
         self.assertIn("Secure", refresh_cookie)
         self.assertIn("SameSite=lax", refresh_cookie)
         self.assertIn("Path=/api/auth", refresh_cookie)
-        claims = decode_access_token(response.json()["access_token"])
+        claims = decode_access_token(access_token)
         self.assertEqual(claims["role"], "user")
         self.assertEqual(invalid.status_code, 401)
 
@@ -93,7 +95,7 @@ class AuthRoutesTests(unittest.TestCase):
             "/api/auth/login",
             json={"username": "alice", "password": "correct-horse-battery"},
         )
-        token = login.json()["access_token"]
+        token = login.cookies.get("access_token")
 
         logout = self.client.post(
             "/api/auth/logout", headers={"Authorization": f"Bearer {token}"}
@@ -140,10 +142,12 @@ class AuthRoutesTests(unittest.TestCase):
         replay = self.client.post("/api/auth/refresh")
 
         self.assertEqual(refreshed.status_code, 200)
+        self.assertGreater(refreshed.json()["expires_in"], 0)
+        self.assertNotIn("access_token", refreshed.json())
         self.assertNotIn("refresh_token", refreshed.json())
         self.assertNotEqual(rotated_refresh_token, original_refresh_token)
         self.assertEqual(
-            decode_access_token(refreshed.json()["access_token"])["role"], "user"
+            decode_access_token(refreshed.cookies.get("access_token"))["role"], "user"
         )
         self.assertEqual(replay.status_code, 401)
 
@@ -153,7 +157,7 @@ class AuthRoutesTests(unittest.TestCase):
             "/api/auth/login",
             json={"username": "alice", "password": "correct-horse-battery"},
         )
-        access_token = login.json()["access_token"]
+        access_token = login.cookies.get("access_token")
         refresh_token = login.cookies.get("refresh_token")
 
         logout = self.client.post(
